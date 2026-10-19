@@ -7,3 +7,6 @@ import AC.Relabel
 import AC.Equiv
 import AC.SetoidSMC
 import AC.Sys
+import AC.CoPara
+import AC.Security
+import AC.Pair

@@ -156,4 +156,58 @@ theorem Converter.Equiv.comp {α α' : Converter P Q} {β β' : Converter Q S} (
     (h₂ : β ≈ β') : α.comp β ≈ α'.comp β' :=
   (h₁.comp_left β).trans (Converter.Equiv.comp_right α' h₂)
 
+/-! ## Observation respects `≈` -/
+
+/-- The resource with no ports and no memory, on `∅ ⊕ ∅`. -/
+@[reducible] def Resource.trivial₂ : Resource ((Interface.empty (C := C)) ⊕ᵢ Interface.empty) where
+  State := 𝟙_ C
+  init := 𝟙 _
+  step i := by rcases i with i | i <;> exact i.elim
+
+/-- Its left half is the trivial resource. -/
+def Resource.trivial₂Iso : Resource.Iso (Resource.trivial₂ (C := C)).restrictL Resource.trivial where
+  e := _root_.CategoryTheory.Iso.refl _
+  init := by simp
+  step i := i.elim
+
+/-- **Equivalent closed systems are observed alike.** -/
+theorem obs_congr {U U' : Converter (Interface.empty (C := C)) Interface.verdict} (h : U ≈ U') :
+    obs U = obs U' := by
+  have key : ∀ W : Converter (Interface.empty (C := C)) Interface.verdict,
+      (attach (Converter.relay (Relabel.rightUnitor Interface.verdict))
+        (attach (W.parL Interface.empty) Resource.trivial₂)).obs = obs W := by
+    intro W
+    refine ((attachRelayIso _ _).trans ?_).obs_eq
+    refine ⟨ρ_ W.State, ?_, ?_⟩
+    · simp only [Resource.restrict_init, attach, Converter.toRes]
+      monoidal
+    · rintro ⟨⟩
+      have hr := run_iso' Resource.trivial₂Iso (W.answer ())
+      simp only [Resource.trivial₂Iso, _root_.CategoryTheory.Iso.refl_hom,
+        _root_.CategoryTheory.Iso.refl_inv, MonoidalCategory.whiskerLeft_id,
+        Category.id_comp] at hr
+      erw [Category.comp_id] at hr
+      simp only [Resource.restrict_step, attach, Converter.parL, Converter.toRes, run_embedL, hr,
+        eval_eq_run]
+      simp only [eqToHom_refl, id_whiskerRight, Category.id_comp, Category.comp_id]
+      monoidal
+  rw [← key U, ← key U']
+  exact equiv_iff.1 h Interface.empty Resource.trivial₂ _
+
+theorem dist_congr {D : Converter P Interface.verdict} {W₁ W₁' W₂ W₂' : Converter Interface.empty P}
+    (h₁ : W₁ ≈ W₁') (h₂ : W₂ ≈ W₂') : dist D W₁ W₂ = dist D W₁' W₂' := by
+  simp only [dist, obs_congr (h₁.comp_left D), obs_congr (h₂.comp_left D)]
+
+theorem dist_congrD {D D' : Converter P Interface.verdict} (h : D ≈ D')
+    (W W' : Converter Interface.empty P) : dist D W W' = dist D' W W' := by
+  simp only [dist, obs_congr (Converter.Equiv.comp_right W h),
+    obs_congr (Converter.Equiv.comp_right W' h)]
+
+/-- **Reindexing.** What `D` sees of `W ; α` against `W' ; α` is what `α ; D` sees of `W` against `W'`:
+absorbing a converter into the distinguisher is exact. -/
+theorem dist_reindex (D : Converter Q Interface.verdict) (α : Converter P Q)
+    (W W' : Converter Interface.empty P) : dist D (W.comp α) (W'.comp α) = dist (α.comp D) W W' := by
+  simp only [dist, obs_congr (Converter.assocIso W α D).equiv,
+    obs_congr (Converter.assocIso W' α D).equiv]
+
 end AC
