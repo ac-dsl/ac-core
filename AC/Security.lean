@@ -43,6 +43,54 @@ open CategoryTheory MonoidalCategory
 variable {C : Type u} [Category.{v} C] [MonoidalCategory C] [SymmetricCategory C] [Model C]
 variable {P Q : Interface C}
 
+/-! ## For resources, contextual equivalence is indistinguishability -/
+
+/-- A context's resource, moved past a resource `W`: `W₀ ; (W ▷ X) ≈ W ; ρ⁻¹ ; (Q ◁ W₀')`. -/
+theorem ctx_absorb (W : Converter Interface.empty Q)
+    {X : Interface C} (W₀ : Converter Interface.empty (Interface.empty ⊕ᵢ X)) :
+    W₀.comp (W.parL X) ≈ W.comp ((Converter.relay (Relabel.rightUnitorInv Q)).comp
+      (Converter.parR Q (W₀.comp (Converter.relay (Relabel.leftUnitor X))))) := by
+  set W₁ := W₀.comp (Converter.relay (Relabel.leftUnitor X))
+  have h₀ : W₀ ≈ (Converter.relay (Relabel.leftUnitorInv Interface.empty)).comp
+      (Converter.parR Interface.empty W₁) :=
+    calc W₀ ≈ W₀.comp ((Converter.relay (Relabel.leftUnitor X)).comp
+            (Converter.relay (Relabel.leftUnitorInv X))) :=
+          (Converter.compIdIso W₀).equiv.symm.trans (Converter.Equiv.comp_right _
+            (relay_inverse (by rintro (e | x); exacts [PEmpty.elim e, rfl])).symm)
+      _ ≈ W₁.comp (Converter.relay (Relabel.leftUnitorInv X)) := (Converter.Equiv.assoc _ _ _).symm
+      _ ≈ _ := natural_of (natLeftUnitorInv W₁)
+  have hl : Converter.relay (Relabel.leftUnitorInv (Interface.empty (C := C))) ≈
+      Converter.relay (Relabel.rightUnitorInv Interface.empty) :=
+    relay_congr (by rintro (e | e) <;> exact PEmpty.elim e)
+  calc W₀.comp (W.parL X)
+      ≈ ((Converter.relay (Relabel.leftUnitorInv Interface.empty)).comp
+          (Converter.parR Interface.empty W₁)).comp (W.parL X) := h₀.comp_left _
+    _ ≈ (Converter.relay (Relabel.leftUnitorInv Interface.empty)).comp
+          ((W.parL Interface.empty).comp (Converter.parR Q W₁)) :=
+        (Converter.Equiv.assoc _ _ _).trans
+          (Converter.Equiv.comp_right _ (commuteIso W W₁).symm.equiv)
+    _ ≈ ((Converter.relay (Relabel.rightUnitorInv Interface.empty)).comp
+          (W.parL Interface.empty)).comp (Converter.parR Q W₁) :=
+        (Converter.Equiv.assoc _ _ _).symm.trans ((hl.comp_left _).comp_left _)
+    _ ≈ (W.comp (Converter.relay (Relabel.rightUnitorInv Q))).comp (Converter.parR Q W₁) :=
+        (natural_of (natRightUnitorInv W)).symm.comp_left _
+    _ ≈ _ := Converter.Equiv.assoc _ _ _
+
+/-- **For resources, contextual equivalence is indistinguishability**: two resources are equal in
+`Sys C` exactly when every distinguisher sees them alike. -/
+theorem resource_equiv_iff {W W' : Converter Interface.empty Q} :
+    W ≈ W' ↔ ∀ D : Converter Q Interface.verdict, obs (W.comp D) = obs (W'.comp D) := by
+  refine ⟨fun h D => obs_congr (h.comp_left D), fun h X W₀ D => ?_⟩
+  rw [obs_congr ((ctx_absorb W W₀).comp_left D), obs_congr ((ctx_absorb W' W₀).comp_left D),
+    obs_congr (Converter.Equiv.assoc _ _ _), obs_congr (Converter.Equiv.assoc _ _ _)]
+  exact h _
+
+theorem equiv_of_dist {W W' : Converter Interface.empty Q}
+    (h : ∀ D : Converter Q Interface.verdict, dist D W W' ≤ 0) : W ≈ W' :=
+  resource_equiv_iff.2 fun D => by
+    have := le_antisymm (h D) (dist_nonneg D W W')
+    simpa [dist, sub_eq_zero] using this
+
 /-! ## Security, availability, constructions -/
 
 variable {HR ER HF EF Z : Interface C}
@@ -57,12 +105,26 @@ def ApproxCell {H : Interface C} (F G : CoPara.Hom (Sys C) Interface.empty H)
     (r : Converter F.M G.M) (ε : Converter (H ⊕ᵢ G.M) Interface.verdict → ℝ) : Prop :=
   ∀ D, dist D (F.reparam (𝒞 := Sys C) r).f G.f ≤ ε D
 
+/-- **An ε-2-cell with no error is a 2-cell** of `coPara(Sys C)`. -/
+def ApproxCell.cell {H : Interface C} {F G : CoPara.Hom (Sys C) Interface.empty H}
+    {r : Converter F.M G.M} (h : ApproxCell F G r (fun _ => 0)) : CoPara.Cell F G where
+  r := r
+  comm := equiv_of_dist h
+
 /-- **Security** (Def 5.1): the simulator `σ` is an ε-2-cell from the ideal world `F̄` to the real
 world, `R̄` acted on by the protocol `π`. -/
 def Secure (R : Converter Interface.empty (HR ⊕ᵢ ER)) (π : Converter HR HF)
     (F : Converter Interface.empty (HF ⊕ᵢ EF)) (σ : Converter EF ER)
     (ε : Converter (HF ⊕ᵢ ER) Interface.verdict → ℝ) : Prop :=
   ApproxCell (Resource.bar F) ((Resource.bar R).postcomp (𝒞 := Sys C) π) σ ε
+
+/-- **Perfect security is a 2-cell**: with no error, the simulator is a 2-cell of `coPara(Sys C)` from
+the ideal world to the real one. -/
+def Secure.cell {R : Converter Interface.empty (HR ⊕ᵢ ER)} {π : Converter HR HF}
+    {F : Converter Interface.empty (HF ⊕ᵢ EF)} {σ : Converter EF ER}
+    (h : Secure R π F σ (fun _ => 0)) :
+    CoPara.Cell (Resource.bar F) ((Resource.bar R).postcomp (𝒞 := Sys C) π) :=
+  ApproxCell.cell h
 
 /-- **Availability** (Def 5.2): with nobody attacking — the adversarial ports of both worlds blocked
 into `Z` — the real and the ideal world are ε-close. -/
