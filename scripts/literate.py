@@ -15,7 +15,7 @@ Directives (each on a line of its own):
 
 The doc comment of a declaration is rendered as prose, followed by its code.
 
-Usage: scripts/literate.py [--check]   (run from the package root, after `lake build`)
+Usage: scripts/literate.py [--check]   (builds the package first)
 """
 import re
 import subprocess
@@ -32,6 +32,8 @@ FULL_KINDS = {"def", "abbrev", "structure", "class", "inductive"}
 
 
 def ranges(names):
+    # Source ranges come from the compiled modules, so build first: stale builds give stale lines.
+    subprocess.run(["lake", "build"], cwd=ROOT, check=True, capture_output=True)
     out = subprocess.run(
         ["lake", "env", "lean", "--run", "scripts/Ranges.lean"],
         input="\n".join(names) + "\n", capture_output=True, text=True, cwd=ROOT, check=True,
