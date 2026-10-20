@@ -70,7 +70,7 @@ def iso {X Y : Obj} (i : 𝒞.Iso X Y) : Q.of (𝒞 := 𝒞) X ≅ Q.of Y where
   hom_inv_id := sound i.hom_inv_id
   inv_hom_id := sound i.inv_hom_id
 
-instance : MonoidalCategoryStruct (Q 𝒞) where
+@[reducible] instance : MonoidalCategoryStruct (Q 𝒞) where
   tensorObj X Y := ⟨𝒞.tensorObj X.as Y.as⟩
   whiskerLeft X _ _ g := Quotient.lift (fun g => mk (𝒞.whiskerLeft X.as g))
     (fun _ _ h => sound (𝒞.whiskerLeft_congr _ h)) g
@@ -84,11 +84,11 @@ instance : MonoidalCategoryStruct (Q 𝒞) where
   leftUnitor X := iso (𝒞.leftUnitor X.as)
   rightUnitor X := iso (𝒞.rightUnitor X.as)
 
-@[simp] theorem whiskerLeft_hom (X : Obj) {Y Z : Obj} (g : 𝒞.Hom Y Z) :
-    Q.of X ◁ hom g = hom (𝒞.whiskerLeft X g) := rfl
+@[simp] theorem hom_whiskerLeft (X : Obj) {Y Z : Obj} (g : 𝒞.Hom Y Z) :
+    hom (𝒞.whiskerLeft X g) = Q.of X ◁ hom g := rfl
 
 @[simp] theorem hom_whiskerRight {X X' : Obj} (f : 𝒞.Hom X X') (Y : Obj) :
-    hom f ▷ Q.of Y = hom (𝒞.whiskerRight f Y) := rfl
+    hom (𝒞.whiskerRight f Y) = hom f ▷ Q.of Y := rfl
 
 theorem tensorHom_def' {X₁ Y₁ X₂ Y₂ : Q 𝒞} (f : X₁ ⟶ Y₁) (g : X₂ ⟶ Y₂) :
     f ⊗ₘ g = f ▷ X₂ ≫ Y₁ ◁ g :=
@@ -123,7 +123,7 @@ theorem id_whiskerRight' (X Y : Q 𝒞) : 𝟙 X ▷ Y = 𝟙 (X ⊗ Y) := sound
   Quotient.inductionOn f fun f => sound (𝒞.associator_naturality_right X.as Y.as f)
 
 /-- **The quotient of a setoid-enriched SMC is a monoidal category.** -/
-instance : MonoidalCategory (Q 𝒞) where
+@[reducible] instance : MonoidalCategory (Q 𝒞) where
   tensorHom_def := tensorHom_def'
   id_tensorHom_id X₁ X₂ := by
     rw [tensorHom_def', id_whiskerRight', whiskerLeft_id', Category.comp_id]

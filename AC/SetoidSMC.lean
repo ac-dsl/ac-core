@@ -72,16 +72,6 @@ theorem Eqv.comp_left {f f' : 𝒞.Hom X Y} (h : 𝒞.Eqv f f') (g : 𝒞.Hom Y 
 theorem Eqv.comp_right (f : 𝒞.Hom X Y) {g g' : 𝒞.Hom Y Z} (h : 𝒞.Eqv g g') :
     𝒞.Eqv (𝒞.comp f g) (𝒞.comp f g') := 𝒞.comp_congr (Eqv.refl 𝒞 f) h
 
-/-- Reassociate `(f ; g) ; h` and use `g ; h ≈ k`. -/
-theorem Eqv.assoc_right {f : 𝒞.Hom W X} {g : 𝒞.Hom X Y} {h : 𝒞.Hom Y Z} {k : 𝒞.Hom X Z}
-    (e : 𝒞.Eqv (𝒞.comp g h) k) : 𝒞.Eqv (𝒞.comp (𝒞.comp f g) h) (𝒞.comp f k) :=
-  Eqv.trans (𝒞.assoc f g h) (Eqv.comp_right f e)
-
-/-- Reassociate `f ; (g ; h)` and use `f ; g ≈ k`. -/
-theorem Eqv.assoc_left {f : 𝒞.Hom W X} {g : 𝒞.Hom X Y} {h : 𝒞.Hom Y Z} {k : 𝒞.Hom W Y}
-    (e : 𝒞.Eqv (𝒞.comp f g) k) : 𝒞.Eqv (𝒞.comp f (𝒞.comp g h)) (𝒞.comp k h) :=
-  Eqv.trans (Eqv.symm (𝒞.assoc f g h)) (Eqv.comp_left e h)
-
 end SetoidCat
 
 /-- A **symmetric monoidal category enriched in setoids**, in whiskered form. -/

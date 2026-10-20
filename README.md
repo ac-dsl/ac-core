@@ -23,8 +23,8 @@ is the theory of one of them. `AC.lean` has the map.
 | 4 | **`coPara_S(𝒞)` is a bicategory** (Mathlib `Bicategory`), for admissible 2-cells `S` (a wide monoidal subcategory: the allowed simulators). Dual of Hermida–Tennent's `C(x: jΣ)`. | `AC.CoPara.instBicategory` |
 | 5 | **Security is an ε-2-cell** from the ideal to the real world; **perfect security is exactly a 2-cell** `F̄ ⟶ R̄ ≫ π̂`; **availability** is an ε-2-cell between blocked worlds. | `AC.secure_iff_approxCell`, `AC.perfectlySecure_iff_cell`, `AC.available_iff_approxCell` |
 | 5 | **Availability from security**, for simulators that commute with blocking (up to `δ`). | `AC.Secure.available`, `AC.CoPara.Cell.block` |
-| 5 | Constructions compose: `refl`, `seq`, `par`, `frame`; errors are functions of the distinguisher, each at an absorbed distinguisher. | `AC.Constructs.seq`, `.par`, `.frame` |
-| 6 | Security against **classes of distinguishers**; `seq`/`par` hold when the classes are closed under the absorptions of the proof. | `AC.ConstructsAgainst.seq`, `.par` |
+| 5 | Constructions compose: `refl`, `seq`, `par`, `frame`; errors are functions of the distinguisher, each at an absorbed distinguisher. | `AC.ConstructsAgainst.seq`, `.par`, `.frame` |
+| 6 | Security against **classes of distinguishers** is built into every definition (`Constructs` = all distinguishers); `seq`/`par` hold when the classes are closed under the absorptions of the proof. | `AC.ConstructsAgainst`, `AC.ConstructsAgainst.mono` |
 | 7 | **Local protocols**: one converter per party, side by side; they compose party by party. | `AC.Parties.tensor`, `AC.Constructs.seq_local` |
 | 8 | **Adaptive corruption**, after Hirt–Liu-Zhang–Maurer (TCC 2021): CC-adaptive (their Def 7), static (Def 8) and UC-adaptive (Def 9) security; static ≤ adaptive, UC ⇒ CC; `seq`, frame, `par`; equivalence with their until-projection. | `AC.AdvConstructs`, `AC.AdvConstructs.seq`, `.par`, `AC.respects_iff_until` |
 

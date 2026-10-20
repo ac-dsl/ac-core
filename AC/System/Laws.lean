@@ -9,9 +9,10 @@ output of each step. For resources this is `Resource.Hom`; for converters, `Conv
 must commute with every answer *whatever resource the answer runs against*.
 
 Simulations are the core's one proof principle: in `AC/System/Equiv.lean` every simulation gives
-observational equivalence. Every law of stacking holds up to an invertible one (a *state
-correspondence*, `Converter.Iso`) — the states of the two sides differ by an associator or a unitor,
-never more — and that is how the laws of the system category are proved.
+observational equivalence. Every law of stacking holds up to a simulation whose state map is an
+associator or a unitor, never more, and that is how the laws of the system category are proved.
+Simulations of resources come in an invertible form too (`Resource.Iso`, a *state
+correspondence*), which lets a run be rewritten in either direction.
 
 The data assemble into a bicategory (interfaces, converters, simulations) in the style of
 Katis–Sabadini–Walters; it is not formalised as one, and is only used through `AC/System/Equiv.lean`.
@@ -102,9 +103,6 @@ def Resource.Iso.trans {R S T : Resource P} (h₁ : Resource.Iso R S) (h₂ : Re
     simp only [Iso.trans_hom, MonoidalCategory.whiskerLeft_comp, Category.assoc]
     rw [reassoc_of% (h₁.step i), h₂.step i]
 
-/-- Equal resources correspond. -/
-def Resource.Iso.ofEq {R S : Resource P} (h : R = S) : Resource.Iso R S := h ▸ Resource.Iso.refl R
-
 theorem run_iso {R S : Resource P} (h : Resource.Iso R S) {A B : C} (p : Prog P A B) :
     run R p ≫ (B ◁ h.e.hom) = (A ◁ h.e.hom) ≫ run S p :=
   run_hom h.toHom p
@@ -136,12 +134,6 @@ def Resource.Iso.under (α : Converter P Q) {R S : Resource P} (h : Resource.Iso
   step := (h.toHom.under α).step
 
 /-! ## Simulations of converters -/
-
-/-- A state correspondence is a simulation. -/
-def Converter.Iso.toHom {α β : Converter P Q} (h : Converter.Iso α β) : Converter.Hom α β where
-  h := h.e.hom
-  init := h.init
-  answer := h.answer
 
 /-- Cancelling a correspondence carried beside a question. -/
 @[reassoc (attr := simp)]
@@ -177,42 +169,7 @@ def Converter.Hom.attach {α β : Converter P Q} (H : Converter.Hom α β) (R : 
     rw [← associator_naturality_middle, reassoc_of% (H.answer R j),
       associator_inv_naturality_middle_assoc]
 
-namespace Converter.Iso
-
-/-- Corresponding converters, attached to the same resource, give corresponding resources. -/
-def attach {α β : Converter P Q} (h : Converter.Iso α β) (R : Resource P) :
-    Resource.Iso (AC.attach α R) (AC.attach β R) where
-  e := whiskerRightIso h.e R.State
-  init := h.toHom.attach R |>.init
-  step j := h.toHom.attach R |>.step j
-
-def refl (α : Converter P Q) : Converter.Iso α α where
-  e := _root_.CategoryTheory.Iso.refl _
-  init := by simp
-  answer R j := by simp
-
-def symm {α β : Converter P Q} (h : Converter.Iso α β) : Converter.Iso β α where
-  e := h.e.symm
-  init := by rw [← h.init]; simp
-  answer R j := by
-    rw [← cancel_epi ((Q.In j ◁ h.e.hom) ▷ R.State), ← reassoc_of% (h.answer R j)]
-    simp only [_root_.CategoryTheory.Iso.symm_hom, ← comp_whiskerRight_assoc,
-      ← comp_whiskerRight,
-      ← MonoidalCategory.whiskerLeft_comp, _root_.CategoryTheory.Iso.hom_inv_id,
-      MonoidalCategory.whiskerLeft_id, id_whiskerRight, Category.comp_id, Category.id_comp]
-
-def trans {α β γ : Converter P Q} (h₁ : Converter.Iso α β) (h₂ : Converter.Iso β γ) :
-    Converter.Iso α γ where
-  e := h₁.e ≪≫ h₂.e
-  init := by simp [← h₂.init, reassoc_of% h₁.init]
-  answer R j := by
-    simp only [_root_.CategoryTheory.Iso.trans_hom, MonoidalCategory.whiskerLeft_comp,
-      comp_whiskerRight, Category.assoc]
-    rw [reassoc_of% (h₁.answer R j), h₂.answer R j]
-
-end Converter.Iso
-
-/-! ## The laws of stacking, as state correspondences -/
+/-! ## The laws of stacking, as simulations -/
 
 /-- Attaching the identity changes nothing. -/
 def attachIdIso (R : Resource P) : Resource.Iso (attach (Converter.id P) R) R where
@@ -284,29 +241,10 @@ def Converter.Hom.comp_right (α : Converter P Q) {β β' : Converter Q S} (H : 
     simp only [Category.assoc]
     rw [hout, reassoc_of% h', reassoc_of% hin]
 
-/-- Changing the lower layer of a stack along a correspondence. -/
-def Converter.Iso.comp_left {α α' : Converter P Q} (h : Converter.Iso α α') (β : Converter Q S) :
-    Converter.Iso (α.comp β) (α'.comp β) where
-  e := whiskerLeftIso β.State h.e
-  init := (h.toHom.comp_left β).init
-  answer := (h.toHom.comp_left β).answer
-
-/-- Changing the upper layer of a stack along a correspondence. -/
-def Converter.Iso.comp_right (α : Converter P Q) {β β' : Converter Q S} (h : Converter.Iso β β') :
-    Converter.Iso (α.comp β) (α.comp β') where
-  e := whiskerRightIso h.e α.State
-  init := (h.toHom.comp_right α).init
-  answer := (h.toHom.comp_right α).answer
-
-/-- Changing both layers of a stack along correspondences. -/
-def Converter.Iso.comp {α α' : Converter P Q} {β β' : Converter Q S} (h₁ : Converter.Iso α α')
-    (h₂ : Converter.Iso β β') : Converter.Iso (α.comp β) (α'.comp β') :=
-  (h₁.comp_left β).trans (Converter.Iso.comp_right α' h₂)
-
 /-- Stacking is associative. -/
-def Converter.assocIso (α : Converter P Q) (β : Converter Q S) (γ : Converter S U) :
-    Converter.Iso ((α.comp β).comp γ) (α.comp (β.comp γ)) where
-  e := (α_ γ.State β.State α.State).symm
+def Converter.assocHom (α : Converter P Q) (β : Converter Q S) (γ : Converter S U) :
+    Converter.Hom ((α.comp β).comp γ) (α.comp (β.comp γ)) where
+  h := ((α_ γ.State β.State α.State).symm).hom
   init := by
     simp only [Iso.symm_hom]
     monoidal
@@ -316,8 +254,8 @@ def Converter.assocIso (α : Converter P Q) (β : Converter Q S) (γ : Converter
     monoidal
 
 /-- The identity on top of a stack changes nothing. -/
-def Converter.compIdIso (α : Converter P Q) : Converter.Iso (α.comp (Converter.id Q)) α where
-  e := λ_ α.State
+def Converter.compIdHom (α : Converter P Q) : Converter.Hom (α.comp (Converter.id Q)) α where
+  h := (λ_ α.State).hom
   init := by monoidal
   answer R k := by
     rw [run_comp_answer]
@@ -325,8 +263,8 @@ def Converter.compIdIso (α : Converter P Q) : Converter.Iso (α.comp (Converter
     monoidal
 
 /-- The identity under a stack changes nothing. -/
-def Converter.idCompIso (α : Converter P Q) : Converter.Iso ((Converter.id P).comp α) α where
-  e := ρ_ α.State
+def Converter.idCompHom (α : Converter P Q) : Converter.Hom ((Converter.id P).comp α) α where
+  h := (ρ_ α.State).hom
   init := by monoidal
   answer R k := by
     rw [run_comp_answer, run_iso' (attachIdIso R)]

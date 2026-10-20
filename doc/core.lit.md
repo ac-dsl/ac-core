@@ -177,6 +177,12 @@ representatives stay raw.
 
 {{full AC.SysQ}}
 
+Every equation between systems from here on is proved in `SysQ C`: both sides are sent to the
+quotient (`Converter.q`), where stacking is composition, `‖` is the tensor, relays are the structural
+isomorphisms, and Mathlib's monoidal lemmas do the bookkeeping. Distances only see classes:
+
+{{stmt AC.dist_q}}
+
 `SysQ C` is **observational**: it has a verdict object, and probabilities of acceptance.
 
 {{full AC.Observational}}
@@ -276,20 +282,28 @@ distinguisher:
 | `σ : EF ⟶ ER` | morphism of `Sys(C)` | the simulator |
 | `Z` | interface | "nobody attacks" |
 | `βR : ER ⟶ Z`, `βF : EF ⟶ Z` | morphisms of `Sys(C)` | blocking converters, part of the specification |
-| `ε : (distinguishers) → ℝ` | function | the error, as a function of the distinguisher |
+| `𝒟 : Set (Distinguisher _)` | set | the distinguishers the claim is made against |
+| `ε : Err _` | function | the error, as a function of the distinguisher |
 
 Errors are functions of the distinguisher rather than numbers. A computational step's error is
 the advantage of an explicit reduction built from `D`.
+
+{{full AC.Distinguisher}}
+
+{{full AC.Err}}
 
 {{full AC.Resource.bar}}
 
 ### Definitions
 
-These are stated on raw converters, in the form proofs use.
+These are stated on raw converters, against a class of distinguishers (§6). Against all of them,
+a construction is `Constructs`.
 
 {{full AC.Secure}}
 
 {{full AC.Available}}
+
+{{full AC.ConstructsAgainst}}
 
 {{full AC.Constructs}}
 
@@ -322,7 +336,7 @@ These are stated on raw converters, in the form proofs use.
 
 Constructions see the protocol and the simulator only up to `≈`:
 
-{{stmt AC.Constructs.of_equiv}}
+{{stmt AC.ConstructsAgainst.of_equiv}}
 
 ### Composition
 
@@ -330,18 +344,18 @@ Constructions see the protocol and the simulator only up to `≈`:
 > preserved by framing. Each step's error is evaluated at the distinguisher with the rest of the
 > composite absorbed.
 
-{{stmt AC.Constructs.refl}}
+{{stmt AC.ConstructsAgainst.refl}}
 
-{{stmt AC.Constructs.seq}}
+{{stmt AC.ConstructsAgainst.seq}}
 
 Two resources side by side form a pair, with honest ports grouped with honest ports and
 adversarial with adversarial: the tensor of coPara 1-cells.
 
 {{full AC.Converter.pair}}
 
-{{stmt AC.Constructs.par}}
+{{stmt AC.ConstructsAgainst.par}}
 
-{{stmt AC.Constructs.frame}}
+{{stmt AC.ConstructsAgainst.frame}}
 
 Admissible simulators are closed under what `seq` and `par` do to them:
 
@@ -353,23 +367,17 @@ Admissible simulators are closed under what `seq` and `par` do to them:
 
 ## §6 Restricted distinguishers
 
-Security against a class `𝒟` of distinguishers needs no new definition: it is the error that is
-`ε` on `𝒟` and `1` outside it.
+Security against a class `𝒟` of distinguishers is part of every definition of §5: `Secure`,
+`Available` and `ConstructsAgainst` take the class as their first argument, and `Constructs` is the
+class of all distinguishers. Fewer distinguishers and looser errors weaken a construction:
 
-{{full AC.restrictErr}}
-
-{{full AC.ConstructsAgainst}}
-
-{{stmt AC.constructsAgainst_iff}}
+{{stmt AC.ConstructsAgainst.mono}}
 
 The core never says what "efficient" means. A composition theorem against classes holds whenever
-the classes are closed under the absorptions its proof performs. These closure hypotheses are
-where a complexity notion enters, and an instance package discharges them for its own notion of
-efficiency.
-
-{{stmt AC.ConstructsAgainst.seq}}
-
-{{stmt AC.ConstructsAgainst.par}}
+the classes are closed under the absorptions its proof performs: the hypotheses `ca` and `cs` of
+`seq` and `par` above. These closure hypotheses are where a complexity notion enters, and an
+instance package discharges them for its own notion of efficiency. Against all distinguishers they
+hold by `simp`, their default proof.
 
 ---
 
@@ -445,6 +453,8 @@ model.
 
 {{full AC.AdvModel.le}}
 
+{{full AC.Converter.act}}
+
 {{full AC.Converter.realWorld}}
 
 {{full AC.AdvConstructs}}
@@ -473,7 +483,7 @@ model.
 > **Theorem 8.4 (sequential composition; HLM Lemma 3(1)).** For one honest set it is `seq` for a
 > corruptible protocol; for an adversary model it is that, for every honest set.
 
-{{stmt AC.Constructs.seqC}}
+{{stmt AC.ConstructsAgainst.seqC}}
 
 {{stmt AC.AdvConstructs.seq}}
 

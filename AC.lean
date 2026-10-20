@@ -10,7 +10,7 @@
 | §0 the model | `AC/Model.lean` | — |
 | §1–3 systems | `AC/System/Defs.lean` | `AC/System/*.lean` |
 | §3 setoid-enriched SMCs, quotient | `AC/SetoidSMC.lean` | `AC/Quotient.lean` |
-| §3 `Sys C` | `AC/Sys.lean` (the theorem) | `AC/Sys/Lemmas.lean` |
+| §3 `Sys C` | `AC/Sys.lean` (the theorem) | `AC/Sys/Lemmas.lean`; `AC/SysQ.lean` (equations, up to `≈`) |
 | §4 coPara | `AC/CoPara/Defs.lean` | `AC/CoPara.lean` (the bicategory) |
 | §5–8 security, adaptive corruption | `AC/Security/Defs.lean` | `AC/Security/*.lean` |
 -/
@@ -26,13 +26,12 @@ import AC.SetoidSMC
 import AC.Sys.Lemmas
 import AC.Sys
 import AC.Quotient
+import AC.SysQ
 import AC.CoPara.Defs
 import AC.CoPara
 import AC.Security.Defs
-import AC.Security.Pair
 import AC.Security.Compose
 import AC.Security.Categorical
-import AC.Security.Classes
 import AC.Security.Protocol
 import AC.Security.Adaptive
 import AC.Security.Halting

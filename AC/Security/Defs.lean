@@ -5,17 +5,16 @@ The definitions of the security layer, and nothing else; their theory is in the 
 `AC/Security/`.
 
 * **Resources side by side** (`pair`): honest ports with honest ports, adversarial with adversarial.
-* **Security**, **availability**, **construction** (Defs 5.1–5.3), on raw converters.
-* **Construction against classes of distinguishers** (§6).
+* **Security**, **availability**, **construction** (Defs 5.1–5.3), on raw converters, against a
+  class of distinguishers (§6); `Constructs` is construction against all of them.
 * **Party structures and local protocols** (§7).
-* `SysQ C`, `Sys C` up to `≈`, and resources as 1-cells of `coPara_S(SysQ C)`: the setting of the
-  categorical reading of security (`AC/Security/Categorical.lean`).
+* Resources as 1-cells of `coPara_S(SysQ C)`: the setting of the categorical reading of security
+  (`AC/Security/Categorical.lean`).
 * **Adaptive corruption** (§8), after Hirt–Liu-Zhang–Maurer, *Adaptive Security of Multi-Party
   Protocols, Revisited* (TCC 2021): corruption ports, corruptible protocols, adversary models, and
   CC-adaptive security (their Def 7), with static (Def 8) and UC-adaptive (Def 9) security.
 -/
-import AC.Sys
-import AC.Quotient
+import AC.SysQ
 import AC.CoPara.Defs
 
 universe v u
@@ -27,31 +26,6 @@ open CategoryTheory MonoidalCategory BraidedCategory
 variable {C : Type u} [Category.{v} C] [MonoidalCategory C]
 
 /-! ## Resources side by side -/
-
-section braided
-
-variable [BraidedCategory C]
-
-/-- The middle-four interchange of `⊕`. -/
-@[reducible] def Relabel.mid (H E H' E' : Interface C) :
-    Relabel ((H ⊕ᵢ E) ⊕ᵢ (H' ⊕ᵢ E')) ((H ⊕ᵢ H') ⊕ᵢ (E ⊕ᵢ E')) where
-  f
-    | .inl (.inl h) => .inl (.inl h)
-    | .inl (.inr h') => .inr (.inl h')
-    | .inr (.inl e) => .inl (.inr e)
-    | .inr (.inr e') => .inr (.inr e')
-  hIn
-    | .inl (.inl _) => rfl
-    | .inl (.inr _) => rfl
-    | .inr (.inl _) => rfl
-    | .inr (.inr _) => rfl
-  hOut
-    | .inl (.inl _) => rfl
-    | .inl (.inr _) => rfl
-    | .inr (.inl _) => rfl
-    | .inr (.inr _) => rfl
-
-end braided
 
 section closed
 
@@ -81,54 +55,51 @@ def Converter.absorbL (W : Converter Interface.empty (H ⊕ᵢ E)) (H' E' : Inte
 
 /-! ## Security, availability, constructions -/
 
-variable {HR ER HF EF Z : Interface C}
-
-/-- **Security** (Def 5.1): the simulator `σ` makes the ideal world `F ; (HF ◁ σ)` and the real world
-`R ; (π ▷ ER)` `ε(D)`-close for every distinguisher `D`. -/
-def Secure (R : Converter Interface.empty (HR ⊕ᵢ ER)) (π : Converter HR HF)
-    (F : Converter Interface.empty (HF ⊕ᵢ EF)) (σ : Converter EF ER)
-    (ε : Converter (HF ⊕ᵢ ER) Interface.verdict → ℝ) : Prop :=
-  ∀ D, dist D (F.comp (Converter.parR HF σ)) (R.comp (π.parL ER)) ≤ ε D
-
-/-- **Availability** (Def 5.2): with nobody attacking — the adversarial ports of both worlds blocked
-into `Z` — the real and the ideal world are ε-close. -/
-def Available (R : Converter Interface.empty (HR ⊕ᵢ ER)) (π : Converter HR HF)
-    (F : Converter Interface.empty (HF ⊕ᵢ EF)) (βR : Converter ER Z) (βF : Converter EF Z)
-    (ε : Converter (HF ⊕ᵢ Z) Interface.verdict → ℝ) : Prop :=
-  ∀ D, dist D ((R.comp (π.parL ER)).comp (Converter.parR HF βR)) (F.comp (Converter.parR HF βF)) ≤ ε D
-
-/-- **Construction** (Def 5.3): `π` constructs `F` from `R`, with simulator `σ` and blocking
-converters `βR`, `βF`, within errors `εa` (availability) and `εs` (security). -/
-structure Constructs (R : Converter Interface.empty (HR ⊕ᵢ ER)) (π : Converter HR HF)
-    (F : Converter Interface.empty (HF ⊕ᵢ EF)) (βR : Converter ER Z) (βF : Converter EF Z)
-    (σ : Converter EF ER) (εa : Converter (HF ⊕ᵢ Z) Interface.verdict → ℝ)
-    (εs : Converter (HF ⊕ᵢ ER) Interface.verdict → ℝ) : Prop where
-  availability : Available R π F βR βF εa
-  security : Secure R π F σ εs
-
-/-! ## Restricted distinguishers -/
-
 section
 
-variable {P : Interface C}
+variable (P : Interface C)
 
-open Classical in
-/-- The error `ε` on the class `𝒟`, and the trivial error `1` outside it. -/
-noncomputable def restrictErr (𝒟 : Converter P Interface.verdict → Prop)
-    (ε : Converter P Interface.verdict → ℝ) : Converter P Interface.verdict → ℝ :=
-  fun D => if 𝒟 D then ε D else 1
+/-- A **distinguisher** on `P`: a converter into the verdict interface. -/
+abbrev Distinguisher := Converter P Interface.verdict
+
+/-- An **error**: a bound for each distinguisher (D-20). A computational step's error is the
+advantage of an explicit reduction built from the distinguisher. -/
+abbrev Err := Distinguisher P → ℝ
 
 end
 
-/-- **Construction against classes of distinguishers**: availability against `𝒟a`, security
-against `𝒟s`. -/
-def ConstructsAgainst (𝒟a : Converter (HF ⊕ᵢ Z) Interface.verdict → Prop)
-    (𝒟s : Converter (HF ⊕ᵢ ER) Interface.verdict → Prop)
+variable {HR ER HF EF Z : Interface C}
+
+/-- **Security** (Def 5.1) against the class `𝒟`: the simulator `σ` makes the ideal world
+`F ; (HF ◁ σ)` and the real world `R ; (π ▷ ER)` `ε(D)`-close for every distinguisher `D ∈ 𝒟`. -/
+def Secure (𝒟 : Set (Distinguisher (HF ⊕ᵢ ER))) (R : Converter Interface.empty (HR ⊕ᵢ ER))
+    (π : Converter HR HF) (F : Converter Interface.empty (HF ⊕ᵢ EF)) (σ : Converter EF ER)
+    (ε : Err (HF ⊕ᵢ ER)) : Prop :=
+  ∀ D ∈ 𝒟, dist D (F.comp (Converter.parR HF σ)) (R.comp (π.parL ER)) ≤ ε D
+
+/-- **Availability** (Def 5.2) against the class `𝒟`: with nobody attacking — the adversarial ports
+of both worlds blocked into `Z` — the real and the ideal world are ε-close. -/
+def Available (𝒟 : Set (Distinguisher (HF ⊕ᵢ Z))) (R : Converter Interface.empty (HR ⊕ᵢ ER))
+    (π : Converter HR HF) (F : Converter Interface.empty (HF ⊕ᵢ EF)) (βR : Converter ER Z)
+    (βF : Converter EF Z) (ε : Err (HF ⊕ᵢ Z)) : Prop :=
+  ∀ D ∈ 𝒟, dist D ((R.comp (π.parL ER)).comp (Converter.parR HF βR)) (F.comp (Converter.parR HF βF)) ≤
+    ε D
+
+/-- **Construction** (Def 5.3) against classes of distinguishers: `π` constructs `F` from `R`, with
+simulator `σ` and blocking converters `βR`, `βF`, available against `𝒟a` within `εa` and secure
+against `𝒟s` within `εs`. -/
+structure ConstructsAgainst (𝒟a : Set (Distinguisher (HF ⊕ᵢ Z))) (𝒟s : Set (Distinguisher (HF ⊕ᵢ ER)))
     (R : Converter Interface.empty (HR ⊕ᵢ ER)) (π : Converter HR HF)
     (F : Converter Interface.empty (HF ⊕ᵢ EF)) (βR : Converter ER Z) (βF : Converter EF Z)
-    (σ : Converter EF ER) (εa : Converter (HF ⊕ᵢ Z) Interface.verdict → ℝ)
-    (εs : Converter (HF ⊕ᵢ ER) Interface.verdict → ℝ) : Prop :=
-  Constructs R π F βR βF σ (restrictErr 𝒟a εa) (restrictErr 𝒟s εs)
+    (σ : Converter EF ER) (εa : Err (HF ⊕ᵢ Z)) (εs : Err (HF ⊕ᵢ ER)) : Prop where
+  availability : Available 𝒟a R π F βR βF εa
+  security : Secure 𝒟s R π F σ εs
+
+/-- **Construction** against every distinguisher. -/
+abbrev Constructs (R : Converter Interface.empty (HR ⊕ᵢ ER)) (π : Converter HR HF)
+    (F : Converter Interface.empty (HF ⊕ᵢ EF)) (βR : Converter ER Z) (βF : Converter EF Z)
+    (σ : Converter EF ER) (εa : Err (HF ⊕ᵢ Z)) (εs : Err (HF ⊕ᵢ ER)) : Prop :=
+  ConstructsAgainst Set.univ Set.univ R π F βR βF σ εa εs
 
 end closed
 
@@ -166,16 +137,6 @@ end closed
 section closed
 
 variable [SymmetricCategory C] [Model C] {P Q : Interface C}
-
-variable (C) in
-/-- **`Sys C` up to `≈`**, as a symmetric monoidal category in Mathlib's sense. -/
-abbrev SysQ := (Sys C).Q
-
-/-- An interface as an object of `SysQ C`. -/
-abbrev Interface.q (P : Interface C) : SysQ C := SetoidSMC.Q.of P
-
-/-- A converter as a morphism of `SysQ C`. -/
-abbrev Converter.q (α : Converter P Q) : P.q ⟶ Q.q := SetoidSMC.Q.hom (𝒞 := Sys C) α
 
 /-- `SysQ C` is observational: its verdict object is `𝕍`, and `obs` descends to classes. -/
 noncomputable instance : Observational (SysQ C) where
@@ -259,11 +220,11 @@ abbrev honestLabels {H : Interface C} (ℓ : H.Port → Option ι) (E : Interfac
   Sum.elim ℓ fun _ => none
 
 /-- A class of distinguishers on `H ⊕ E`, for every adversarial interface `E`. -/
-abbrev DClass (H : Interface C) := ∀ E : Interface C, Converter (H ⊕ᵢ E) Interface.verdict → Prop
+abbrev DClass (H : Interface C) := ∀ E : Interface C, Set (Distinguisher (H ⊕ᵢ E))
 
 /-- The distinguishers whose corruptions respect `good`. -/
 def respecting {H : Interface C} (ℓ : H.Port → Option ι) (good : Set ι → Prop) : DClass H :=
-  fun E D => D.Respects (honestLabels ℓ E) good
+  fun E => {D | D.Respects (honestLabels ℓ E) good}
 
 /-- An **adversary model**: pairs of a set `X` of parties guaranteed honest and the class of
 distinguishers the guarantee holds against. -/
@@ -277,7 +238,7 @@ def AdvModel.Adaptive {H : Interface C} (ℓ : H.Port → Option ι) (Z : Set (S
 /-- **Static** (HLM Def 8): for every `Z₀ ∈ Z`, the parties of `Z₀` corrupted before anything else,
 the others honest. -/
 def AdvModel.Static {H : Interface C} (ℓ : H.Port → Option ι) (Z : Set (Set ι)) : AdvModel ι H :=
-  {p | ∃ Z₀ ∈ Z, p = (Z₀ᶜ, fun E D => (D.answer ()).Upfront (honestLabels ℓ E) Z₀)}
+  {p | ∃ Z₀ ∈ Z, p = (Z₀ᶜ, fun E => {D | (D.answer ()).Upfront (honestLabels ℓ E) Z₀})}
 
 /-- **Nobody corrupted.** -/
 def AdvModel.Honest {H : Interface C} (ℓ : H.Port → Option ι) : AdvModel ι H :=
@@ -285,7 +246,7 @@ def AdvModel.Honest {H : Interface C} (ℓ : H.Port → Option ι) : AdvModel ι
 
 /-- `𝔄 ≤ 𝔄'`: every guarantee of `𝔄` is one of `𝔄'`, against fewer distinguishers. -/
 def AdvModel.le {H : Interface C} (𝔄 𝔄' : AdvModel ι H) : Prop :=
-  ∀ p ∈ 𝔄, ∃ q ∈ 𝔄', q.1 = p.1 ∧ ∀ E D, p.2 E D → q.2 E D
+  ∀ p ∈ 𝔄, ∃ q ∈ 𝔄', q.1 = p.1 ∧ ∀ E, p.2 E ⊆ q.2 E
 
 end corruption
 
@@ -293,11 +254,16 @@ section closed
 
 variable [SymmetricCategory C] [Model C] {ι : Type}
 
-/-- **The real world of a corruptible protocol** `ρ : HT ⟶ HU ⊕ A` on `R`: `ρ` on the honest ports,
-its adversarial ports `A` joining `R`'s — the coPara composite `R̄ ≫ ρ̄`. -/
+/-- A corruptible protocol `ρ : HT ⟶ HU ⊕ A` **acting beside** adversarial ports `E`: `ρ` on the
+honest ports, its adversarial ports `A` joining `E`. -/
+def Converter.act {HT HU A : Interface C} (ρ : Converter HT (HU ⊕ᵢ A)) (E : Interface C) :
+    Converter (HT ⊕ᵢ E) (HU ⊕ᵢ (A ⊕ᵢ E)) :=
+  (ρ.parL E).comp (Converter.relay (Relabel.assoc HU A E))
+
+/-- **The real world of a corruptible protocol** `ρ` on `R` — the coPara composite `R̄ ≫ ρ̄`. -/
 def Converter.realWorld {HT ER HU A : Interface C} (R : Converter Interface.empty (HT ⊕ᵢ ER))
     (ρ : Converter HT (HU ⊕ᵢ A)) : Converter Interface.empty (HU ⊕ᵢ (A ⊕ᵢ ER)) :=
-  (R.comp (ρ.parL ER)).comp (Converter.relay (Relabel.assoc HU A ER))
+  R.comp (ρ.act ER)
 
 variable {HF Z : Interface C} {ER EF : Set ι → Interface C}
 
@@ -308,8 +274,7 @@ for honest set `X` may see (HLM fn. 5), and in a composite the real world depend
 def AdvConstructs (𝔄 : AdvModel ι HF) (ℓ : HF.Port → Option ι)
     (RW : ∀ X, Converter Interface.empty (HF ⊕ᵢ ER X)) (F : ∀ X, Converter Interface.empty (HF ⊕ᵢ EF X))
     (βR : ∀ X, Converter (ER X) Z) (βF : ∀ X, Converter (EF X) Z) (σ : ∀ X, Converter (EF X) (ER X))
-    (εa : Set ι → Converter (HF ⊕ᵢ Z) Interface.verdict → ℝ)
-    (εs : ∀ X, Converter (HF ⊕ᵢ ER X) Interface.verdict → ℝ) : Prop :=
+    (εa : Set ι → Err (HF ⊕ᵢ Z)) (εs : ∀ X, Err (HF ⊕ᵢ ER X)) : Prop :=
   ∀ p ∈ 𝔄, ConstructsAgainst (respecting ℓ (· = ∅) Z) (p.2 (ER p.1)) (RW p.1) (Converter.id HF)
     (F p.1) (βR p.1) (βF p.1) (σ p.1) (εa p.1) (εs p.1)
 
@@ -317,8 +282,7 @@ def AdvConstructs (𝔄 : AdvModel ι HF) (ℓ : HF.Port → Option ι)
 def UCAdaptiveConstructs {ER EF : Interface C} (ℓ : HF.Port → Option ι) (Z' : Set (Set ι))
     (RW : Converter Interface.empty (HF ⊕ᵢ ER)) (F : Converter Interface.empty (HF ⊕ᵢ EF))
     (βR : Converter ER Z) (βF : Converter EF Z) (σ : Converter EF ER)
-    (εa : Converter (HF ⊕ᵢ Z) Interface.verdict → ℝ)
-    (εs : Converter (HF ⊕ᵢ ER) Interface.verdict → ℝ) : Prop :=
+    (εa : Err (HF ⊕ᵢ Z)) (εs : Err (HF ⊕ᵢ ER)) : Prop :=
   ConstructsAgainst (respecting ℓ (· = ∅) Z) (respecting ℓ (· ∈ Z') ER) RW (Converter.id HF) F βR βF σ
     εa εs
 

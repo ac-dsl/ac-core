@@ -107,9 +107,6 @@ end Converter.Equiv
 theorem Converter.Hom.equiv {α β : Converter P Q} (H : Converter.Hom α β) : α ≈ β :=
   equiv_iff.2 fun X R D => (((H.parL X).attach R).under D).obs_eq
 
-theorem Converter.Iso.equiv {α β : Converter P Q} (h : Converter.Iso α β) : α ≈ β :=
-  h.toHom.equiv
-
 /-! ## Congruence for stacking -/
 
 /-- The context of `α.comp β`, at side interface `X`, seen as a context of `α`. -/
@@ -117,8 +114,8 @@ private theorem obs_comp_parL (α : Converter P Q) (β : Converter Q S) (X : Int
     (R : Resource (P ⊕ᵢ X)) (D : Converter (S ⊕ᵢ X) Interface.verdict) :
     (attach D (attach ((α.comp β).parL X) R)).obs =
       (attach ((β.parL X).comp D) (attach (α.parL X) R)).obs :=
-  ((((parLCompIso α β X).attach R).trans (attachCompIso _ _ R)).under D |>.trans
-    (attachCompIso _ _ _).symm).obs_eq
+  ((((parLCompHom α β X).attach R).comp (attachCompIso _ _ R).toHom).under D |>.comp
+    (attachCompIso _ _ _).symm.toHom).obs_eq
 
 theorem Converter.Equiv.comp_left {α α' : Converter P Q} (h : α ≈ α') (β : Converter Q S) :
     α.comp β ≈ α'.comp β := by
@@ -133,7 +130,7 @@ theorem Converter.Equiv.comp_right (α : Converter P Q) {β β' : Converter Q S}
   intro X R D
   have e : ∀ γ : Converter Q S, (attach D (attach ((α.comp γ).parL X) R)).obs =
       (attach D (attach (γ.parL X) (attach (α.parL X) R))).obs := fun γ =>
-    ((((parLCompIso α γ X).attach R).trans (attachCompIso _ _ R)).under D).obs_eq
+    ((((parLCompHom α γ X).attach R).comp (attachCompIso _ _ R).toHom).under D).obs_eq
   rw [e, e]
   exact h X _ D
 
@@ -192,7 +189,7 @@ theorem dist_congrD {D D' : Converter P Interface.verdict} (h : D ≈ D')
 absorbing a converter into the distinguisher is exact. -/
 theorem dist_reindex (D : Converter Q Interface.verdict) (α : Converter P Q)
     (W W' : Converter Interface.empty P) : dist D (W.comp α) (W'.comp α) = dist (α.comp D) W W' := by
-  simp only [dist, obs_congr (Converter.assocIso W α D).equiv,
-    obs_congr (Converter.assocIso W' α D).equiv]
+  simp only [dist, obs_congr (Converter.assocHom W α D).equiv,
+    obs_congr (Converter.assocHom W' α D).equiv]
 
 end AC

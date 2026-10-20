@@ -12,7 +12,7 @@ whatever coordination there is goes through the resource they are attached to.
 A converter's state rides on the right of the question it answers. Side by side, answering a
 question on one half must carry the other half's state along, untouched; crossing it past the
 question needs the braiding — once when the question comes in, once when the answer goes out. This
-is the one place the core uses the symmetry of `C`, and commutation (`commuteIso`) is the one law
+is the one place the core uses the symmetry of `C`, and commutation (`commuteHom`) is the one law
 that needs it to be symmetric.
 -/
 import AC.System.Laws
@@ -220,36 +220,10 @@ def Converter.Hom.parR {β β' : Converter P' Q'} (Q : Interface C) (H : Convert
       simp only [run_embedR]
       exact H.answer R.restrictR i
 
-/-- `‖` respects correspondences on the left. -/
-def Converter.Iso.parL {α α' : Converter P Q} (h : Converter.Iso α α') (P' : Interface C) :
-    Converter.Iso (α.parL P') (α'.parL P') where
-  e := h.e
-  init := h.init
-  answer R j := by
-    cases j with
-    | inl j =>
-      simp only [run_embedL]
-      exact h.answer R.restrictL j
-    | inr i =>
-      exact run_pass_hom R (.inr i) h.e.hom
-
-/-- `‖` respects correspondences on the right. -/
-def Converter.Iso.parR {β β' : Converter P' Q'} (Q : Interface C) (h : Converter.Iso β β') :
-    Converter.Iso (Converter.parR Q β) (Converter.parR Q β') where
-  e := h.e
-  init := h.init
-  answer R j := by
-    cases j with
-    | inl j =>
-      exact run_pass_hom R (.inl j) h.e.hom
-    | inr i =>
-      simp only [run_embedR]
-      exact h.answer R.restrictR i
-
 /-- The identity beside anything, on the left, is the identity. -/
-def parLIdIso (P : Interface C) (P' : Interface C) :
-    Converter.Iso ((Converter.id P).parL P') (Converter.id (P ⊕ᵢ P')) where
-  e := Iso.refl _
+def parLIdHom (P : Interface C) (P' : Interface C) :
+    Converter.Hom ((Converter.id P).parL P') (Converter.id (P ⊕ᵢ P')) where
+  h := 𝟙 _
   init := by simp
   answer R j := by
     cases j with
@@ -257,9 +231,9 @@ def parLIdIso (P : Interface C) (P' : Interface C) :
     | inr i => simp [run_pass, run, braiding_tensorUnit_right, braiding_inv_tensorUnit_right]
 
 /-- The identity beside anything, on the right, is the identity. -/
-def parRIdIso (Q : Interface C) (P' : Interface C) :
-    Converter.Iso (Converter.parR Q (Converter.id P')) (Converter.id (Q ⊕ᵢ P')) where
-  e := Iso.refl _
+def parRIdHom (Q : Interface C) (P' : Interface C) :
+    Converter.Hom (Converter.parR Q (Converter.id P')) (Converter.id (Q ⊕ᵢ P')) where
+  h := 𝟙 _
   init := by simp
   answer R j := by
     cases j with
@@ -267,12 +241,12 @@ def parRIdIso (Q : Interface C) (P' : Interface C) :
     | inr i => simp [run_embedR, run]
 
 /-- Stacking on the left half is stacking. -/
-def parLCompIso (α : Converter P Q) (α' : Converter Q M) (P' : Interface C) :
-    Converter.Iso ((α.comp α').parL P') ((α.parL P').comp (α'.parL P')) where
-  e := Iso.refl _
+def parLCompHom (α : Converter P Q) (α' : Converter Q M) (P' : Interface C) :
+    Converter.Hom ((α.comp α').parL P') ((α.parL P').comp (α'.parL P')) where
+  h := 𝟙 _
   init := by simp
   answer R j := by
-    apply answer_of_conj
+    apply answer_of_conj (Iso.refl _)
     cases j with
     | inl j =>
       rw [run_comp_answer, parL_answer_inl, run_embedL, run_embedL, run_comp_answer,
@@ -286,13 +260,13 @@ def parLCompIso (α : Converter P Q) (α' : Converter Q M) (P' : Interface C) :
       monoidal
 
 /-- Stacking on the right half is stacking. -/
-def parRCompIso (β : Converter P' M') (β' : Converter M' Q') (Q : Interface C) :
-    Converter.Iso (Converter.parR Q (β.comp β'))
+def parRCompHom (β : Converter P' M') (β' : Converter M' Q') (Q : Interface C) :
+    Converter.Hom (Converter.parR Q (β.comp β'))
       ((Converter.parR Q β).comp (Converter.parR Q β')) where
-  e := Iso.refl _
+  h := 𝟙 _
   init := by simp
   answer R j := by
-    apply answer_of_conj
+    apply answer_of_conj (Iso.refl _)
     cases j with
     | inl j =>
       rw [run_comp_answer, parR_answer_inl, parR_answer_inl, run_pass, run_pass, attach_step,
@@ -315,10 +289,10 @@ variable [SymmetricCategory C]
 
 /-- **Converters at disjoint halves commute.** `α` then `β` is `β` then `α`, up to the order in which
 their states are stored. -/
-def commuteIso (α : Converter P Q) (β : Converter P' Q') :
-    Converter.Iso ((α.parL P').comp (Converter.parR Q β))
+def commuteHom (α : Converter P Q) (β : Converter P' Q') :
+    Converter.Hom ((α.parL P').comp (Converter.parR Q β))
       ((Converter.parR P β).comp (α.parL Q')) where
-  e := (β_ α.State β.State).symm
+  h := ((β_ α.State β.State).symm).hom
   init := by
     simp only [Iso.symm_hom, Category.assoc]
     simp only [braiding_inv_naturality_left, braiding_inv_naturality_right_assoc,
@@ -347,66 +321,6 @@ def commuteIso (α : Converter P Q) (β : Converter P' Q') :
         ← SymmetricCategory.braiding_swap_eq_inv_braiding, braiding_tensor_left_hom,
         braiding_tensor_right_hom]
       monoidal
-
-/-! ### The laws of side-by-side composition
-
-Everything else follows from the laws of each half and commutation, by stacking. -/
-
-/-- `‖` respects correspondences. -/
-def Converter.Iso.par {α α' : Converter P Q} {β β' : Converter P' Q'} (h₁ : Converter.Iso α α')
-    (h₂ : Converter.Iso β β') : Converter.Iso (α.par β) (α'.par β') :=
-  Converter.Iso.comp (h₁.parL P') (Converter.Iso.parR Q h₂)
-
-/-- `α ‖ id` is `α` on the left half. -/
-def parIdIso (α : Converter P Q) (P' : Interface C) :
-    Converter.Iso (α.par (Converter.id P')) (α.parL P') :=
-  (Converter.Iso.comp_right (α.parL P') (parRIdIso Q P')).trans (Converter.compIdIso _)
-
-/-- `id ‖ β` is `β` on the right half. -/
-def idParIso (P : Interface C) (β : Converter P' Q') :
-    Converter.Iso ((Converter.id P).par β) (Converter.parR P β) :=
-  ((parLIdIso P P').comp_left (Converter.parR P β)).trans (Converter.idCompIso _)
-
-/-- Stacking two converters that act on the left half only (A2). -/
-def compParIdIso (α : Converter P Q) (α' : Converter Q M) (β : Converter P' Q') :
-    Converter.Iso ((α.par β).comp (α'.par (Converter.id Q'))) ((α.comp α').par β) :=
-  (Converter.Iso.comp_right (α.par β) (parIdIso α' Q')).trans <|
-    (Converter.assocIso (α.parL P') (Converter.parR Q β) (α'.parL Q')).trans <|
-      (Converter.Iso.comp_right (α.parL P') (commuteIso α' β).symm).trans <|
-        (Converter.assocIso (α.parL P') (α'.parL P') (Converter.parR M β)).symm.trans <|
-          (parLCompIso α α' P').symm.comp_left (Converter.parR M β)
-
-/-- Stacking two converters that act on the right half only (A2). -/
-def idParCompIso (P : Interface C) (β : Converter P' M') (β' : Converter M' Q') :
-    Converter.Iso (((Converter.id P).par β).comp ((Converter.id P).par β'))
-      ((Converter.id P).par (β.comp β')) :=
-  (Converter.Iso.comp (idParIso P β) (idParIso P β')).trans <|
-    (parRCompIso β β' P).symm.trans (idParIso P (β.comp β')).symm
-
-/-- **Converters at disjoint ports commute** (A2), left then right. -/
-def commuteLeftIso (α : Converter P Q) (β : Converter P' Q') :
-    Converter.Iso ((α.par (Converter.id P')).comp ((Converter.id Q).par β)) (α.par β) :=
-  Converter.Iso.comp (parIdIso α P') (idParIso Q β)
-
-/-- **Converters at disjoint ports commute** (A2), right then left. -/
-def commuteRightIso (α : Converter P Q) (β : Converter P' Q') :
-    Converter.Iso (((Converter.id P).par β).comp (α.par (Converter.id Q'))) (α.par β) :=
-  (Converter.Iso.comp (idParIso P β) (parIdIso α Q')).trans (commuteIso α β).symm
-
-/-- **Interchange**: stacking two pairs is pairing the two stacks (A2). -/
-def interchangeIso (α : Converter P Q) (α' : Converter Q M) (β : Converter P' Q')
-    (β' : Converter Q' M') :
-    Converter.Iso ((α.par β).comp (α'.par β')) ((α.comp α').par (β.comp β')) :=
-  (Converter.assocIso (α.parL P') (Converter.parR Q β) ((α'.parL Q').comp (Converter.parR M β'))).trans <|
-    (Converter.Iso.comp_right (α.parL P')
-      (Converter.assocIso (Converter.parR Q β) (α'.parL Q') (Converter.parR M β')).symm).trans <|
-    (Converter.Iso.comp_right (α.parL P')
-      ((commuteIso α' β).symm.comp_left (Converter.parR M β'))).trans <|
-    (Converter.Iso.comp_right (α.parL P')
-      (Converter.assocIso (α'.parL P') (Converter.parR M β) (Converter.parR M β'))).trans <|
-    (Converter.assocIso (α.parL P') (α'.parL P')
-      ((Converter.parR M β).comp (Converter.parR M β'))).symm.trans <|
-    Converter.Iso.comp (parLCompIso α α' P').symm (parRCompIso β β' M).symm
 
 end symmetric
 

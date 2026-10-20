@@ -214,13 +214,6 @@ structure Converter.Hom (α β : Converter P Q) where
   answer : ∀ (R : Resource P) (j : Q.Port), run R (α.answer j) ≫ ((Q.Out j ◁ h) ▷ R.State) =
     ((Q.In j ◁ h) ▷ R.State) ≫ run R (β.answer j)
 
-/-- A **state correspondence** between converters: an invertible simulation. -/
-structure Converter.Iso (α β : Converter P Q) where
-  e : α.State ≅ β.State
-  init : α.init ≫ e.hom = β.init
-  answer : ∀ (R : Resource P) (j : Q.Port), run R (α.answer j) ≫ ((Q.Out j ◁ e.hom) ▷ R.State) =
-    ((Q.In j ◁ e.hom) ▷ R.State) ≫ run R (β.answer j)
-
 end
 
 /-! ## Side by side -/

@@ -55,19 +55,6 @@ theorem run_embedR' (R : Resource (P ⊕ᵢ P')) {A B : C} (p : Prog P' A B) :
   rw [run_embedR]
   exact h.trans (Category.comp_id _)
 
-theorem run_restrict_congr {m m' : Relabel P Q} (h : ∀ j, m.f j = m'.f j) (R : Resource P)
-    {A B : C} (p : Prog Q A B) : run (R.restrict m) p = run (R.restrict m') p := by
-  obtain rfl : m = m' := Relabel.ext (funext h)
-  rfl
-
-theorem run_restrict_id (R : Resource P) {A B : C} (p : Prog P A B) :
-    run (R.restrict (Relabel.id P)) p = run R p := by
-  rw [run_iso' (⟨_root_.CategoryTheory.Iso.refl _, by simp, fun k => by simp⟩ :
-    Resource.Iso (R.restrict (Relabel.id P)) R) p]
-  simp only [Iso.refl_hom]
-  erw [MonoidalCategory.whiskerLeft_id, MonoidalCategory.whiskerLeft_id, Category.id_comp,
-    Category.comp_id]
-
 /-! ## Conjugation -/
 
 section closed
@@ -177,54 +164,34 @@ section braided
 variable [BraidedCategory C]
 
 omit [BraidedCategory C] in
-theorem run_relabelOut (γ : Converter P Q) (m : Relabel Q S) (R : Resource P) (k : S.Port) :
-    run R ((γ.relabelOut m).answer k) =
-      ((eqToHom (m.hIn k) ▷ γ.State) ▷ R.State) ≫ run R (γ.answer (m.f k)) ≫
-        ((eqToHom (m.hOut k).symm ▷ γ.State) ▷ R.State) := by
-  simp [run_comp, run_precomp]
-
-omit [BraidedCategory C] in
 theorem run_relabelIn (m : Relabel P Q) (δ : Converter Q S) (R : Resource P) (k : S.Port) :
     run R ((δ.relabelIn m).answer k) = run (R.restrict m) (δ.answer k) := run_rename _ _ _
 
-def relayRelayIso (m : Relabel P Q) (m' : Relabel Q S) :
-    Converter.Iso ((Converter.relay m).comp (Converter.relay m')) (Converter.relay (m.comp m')) :=
-  (relayCompIso m (Converter.relay m')).trans
-    { e := _root_.CategoryTheory.Iso.refl _
-      init := by simp
-      answer := fun R k => by
-        simp only [Converter.relabelIn, Converter.relay, run_rename, run, Resource.restrict_step,
-          Resource.restrict_State, Relabel.comp, _root_.CategoryTheory.Iso.refl_hom,
-          MonoidalCategory.whiskerLeft_id, id_whiskerRight, Category.id_comp, Category.comp_id]
-        rw [← eqToHom_trans (m'.hIn k) (m.hIn (m'.f k)),
-          ← eqToHom_trans (m.hOut (m'.f k)).symm (m'.hOut k).symm]
-        monoidal }
-
-def relayIdIso (P : Interface C) :
-    Converter.Iso (Converter.relay (Relabel.id P)) (Converter.id P) where
-  e := _root_.CategoryTheory.Iso.refl _
+def relayIdHom (P : Interface C) :
+    Converter.Hom (Converter.relay (Relabel.id P)) (Converter.id P) where
+  h := 𝟙 _
   init := by simp
   answer R k := by simp [run]
 
-def relayParLIso (m : Relabel P Q) (X : Interface C) :
-    Converter.Iso ((Converter.relay m).parL X) (Converter.relay (m.sum (Relabel.id X))) where
-  e := _root_.CategoryTheory.Iso.refl _
+def relayParLHom (m : Relabel P Q) (X : Interface C) :
+    Converter.Hom ((Converter.relay m).parL X) (Converter.relay (m.sum (Relabel.id X))) where
+  h := 𝟙 _
   init := by simp
   answer R k := by
     rcases k with q | x
-    · simp only [Converter.relay, Converter.parL, run_embedL, run, _root_.CategoryTheory.Iso.refl_hom,
+    · simp only [Converter.relay, Converter.parL, run_embedL, run,
         MonoidalCategory.whiskerLeft_id, id_whiskerRight, Category.id_comp, Category.comp_id]
       monoidal
     · simp [run_pass, run, braiding_tensorUnit_right, braiding_inv_tensorUnit_right]
 
-def relayParRIso (X : Interface C) (m : Relabel P Q) :
-    Converter.Iso (Converter.parR X (Converter.relay m)) (Converter.relay ((Relabel.id X).sum m)) where
-  e := _root_.CategoryTheory.Iso.refl _
+def relayParRHom (X : Interface C) (m : Relabel P Q) :
+    Converter.Hom (Converter.parR X (Converter.relay m)) (Converter.relay ((Relabel.id X).sum m)) where
+  h := 𝟙 _
   init := by simp
   answer R k := by
     rcases k with x | q
     · simp [run_pass, run, braiding_tensorUnit_right, braiding_inv_tensorUnit_right]
-    · simp only [Converter.relay, Converter.parR, run_embedR, run, _root_.CategoryTheory.Iso.refl_hom,
+    · simp only [Converter.relay, Converter.parR, run_embedR, run,
         MonoidalCategory.whiskerLeft_id, id_whiskerRight, Category.id_comp, Category.comp_id]
       monoidal
 
@@ -235,55 +202,55 @@ macro "nat_tac" : tactic => `(tactic| (simp [run_comp, run_precomp, run_relabelI
   run_embedL', run_embedR', run_restrict_restrict, run_pass]))
 
 def natAssocLeft {X X' : Interface C} (f : Converter X X') (Y Z : Interface C) :
-    Converter.Iso (((f.parL Y).parL Z).relabelOut (Relabel.assoc X' Y Z))
+    Converter.Hom (((f.parL Y).parL Z).relabelOut (Relabel.assoc X' Y Z))
       ((f.parL (Y ⊕ᵢ Z)).relabelIn (Relabel.assoc X Y Z)) where
-  e := _root_.CategoryTheory.Iso.refl _
+  h := 𝟙 _
   init := by simp
   answer R k := by
     rcases k with x | (y | z) <;> nat_tac
 
 def natAssocMiddle (X : Interface C) {Y Y' : Interface C} (f : Converter Y Y') (Z : Interface C) :
-    Converter.Iso (((Converter.parR X f).parL Z).relabelOut (Relabel.assoc X Y' Z))
+    Converter.Hom (((Converter.parR X f).parL Z).relabelOut (Relabel.assoc X Y' Z))
       ((Converter.parR X (f.parL Z)).relabelIn (Relabel.assoc X Y Z)) where
-  e := _root_.CategoryTheory.Iso.refl _
+  h := 𝟙 _
   init := by simp
   answer R k := by
     rcases k with x | (y | z) <;> nat_tac
 
 def natAssocRight (X Y : Interface C) {Z Z' : Interface C} (f : Converter Z Z') :
-    Converter.Iso ((Converter.parR (X ⊕ᵢ Y) f).relabelOut (Relabel.assoc X Y Z'))
+    Converter.Hom ((Converter.parR (X ⊕ᵢ Y) f).relabelOut (Relabel.assoc X Y Z'))
       ((Converter.parR X (Converter.parR Y f)).relabelIn (Relabel.assoc X Y Z)) where
-  e := _root_.CategoryTheory.Iso.refl _
+  h := 𝟙 _
   init := by simp
   answer R k := by
     rcases k with x | (y | z) <;> nat_tac
 
 def natLeftUnitor {X Y : Interface C} (f : Converter X Y) :
-    Converter.Iso ((Converter.parR Interface.empty f).relabelOut (Relabel.leftUnitor Y))
+    Converter.Hom ((Converter.parR Interface.empty f).relabelOut (Relabel.leftUnitor Y))
       (f.relabelIn (Relabel.leftUnitor X)) where
-  e := _root_.CategoryTheory.Iso.refl _
+  h := 𝟙 _
   init := by simp
   answer R k := by nat_tac
 
 def natRightUnitor {X Y : Interface C} (f : Converter X Y) :
-    Converter.Iso ((f.parL Interface.empty).relabelOut (Relabel.rightUnitor Y))
+    Converter.Hom ((f.parL Interface.empty).relabelOut (Relabel.rightUnitor Y))
       (f.relabelIn (Relabel.rightUnitor X)) where
-  e := _root_.CategoryTheory.Iso.refl _
+  h := 𝟙 _
   init := by simp
   answer R k := by nat_tac
 
 def natBraidLeft {X X' : Interface C} (f : Converter X X') (Y : Interface C) :
-    Converter.Iso ((f.parL Y).relabelOut (Relabel.braid X' Y))
+    Converter.Hom ((f.parL Y).relabelOut (Relabel.braid X' Y))
       ((Converter.parR Y f).relabelIn (Relabel.braid X Y)) where
-  e := _root_.CategoryTheory.Iso.refl _
+  h := 𝟙 _
   init := by simp
   answer R k := by
     rcases k with y | x <;> nat_tac
 
 def natBraidRight (X : Interface C) {Y Y' : Interface C} (f : Converter Y Y') :
-    Converter.Iso ((Converter.parR X f).relabelOut (Relabel.braid X Y'))
+    Converter.Hom ((Converter.parR X f).relabelOut (Relabel.braid X Y'))
       ((f.parL X).relabelIn (Relabel.braid X Y)) where
-  e := _root_.CategoryTheory.Iso.refl _
+  h := 𝟙 _
   init := by simp
   answer R k := by
     rcases k with y | x <;> nat_tac
@@ -301,20 +268,29 @@ theorem relay_congr {m m' : Relabel P Q} (h : ∀ j, m.f j = m'.f j) :
 
 theorem relay_comp_equiv (m : Relabel P Q) (m' : Relabel Q S) :
     (Converter.relay m).comp (Converter.relay m') ≈ Converter.relay (m.comp m') :=
-  (relayRelayIso m m').equiv
+  (relayCompHom m (Converter.relay m')).equiv.trans <| Converter.Hom.equiv
+    { h := 𝟙 _
+      init := by simp
+      answer := fun R k => by
+        simp only [Converter.relabelIn, Converter.relay, run_rename, run, Resource.restrict_step,
+          Resource.restrict_State, Relabel.comp,
+          MonoidalCategory.whiskerLeft_id, id_whiskerRight, Category.id_comp, Category.comp_id]
+        rw [← eqToHom_trans (m'.hIn k) (m.hIn (m'.f k)),
+          ← eqToHom_trans (m.hOut (m'.f k)).symm (m'.hOut k).symm]
+        monoidal }
 
 /-- Two relabellings that undo each other give inverse relays. -/
 theorem relay_inverse {m : Relabel P Q} {m' : Relabel Q P} (h : ∀ j, m.f (m'.f j) = j) :
     (Converter.relay m).comp (Converter.relay m') ≈ Converter.id P :=
-  (relay_comp_equiv m m').trans ((relay_congr h).trans (relayIdIso P).equiv)
+  (relay_comp_equiv m m').trans ((relay_congr h).trans (relayIdHom P).equiv)
 
 /-! ## Naturality -/
 
 /-- To prove a naturality square, compare the two renamings of the converter. -/
 theorem natural_of {γ : Converter P Q} {δ : Converter P' S} {m : Relabel Q S} {m' : Relabel P P'}
-    (h : Converter.Iso (γ.relabelOut m) (δ.relabelIn m')) :
+    (h : Converter.Hom (γ.relabelOut m) (δ.relabelIn m')) :
     γ.comp (Converter.relay m) ≈ (Converter.relay m').comp δ :=
-  ((compRelayIso γ m).trans (h.trans (relayCompIso m' δ).symm)).equiv
+  (compRelayHom γ m).equiv.trans (h.equiv.trans (relayCompHom m' δ).equiv.symm)
 
 /-! ## Laws between structural maps -/
 

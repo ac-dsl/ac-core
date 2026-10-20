@@ -14,7 +14,7 @@ After Hirt–Liu-Zhang–Maurer (TCC 2021, "HLM").
   valid beside an untouched resource (HLM Lemma 3(2)), and constructions over parties with
   adversary structures `Z₁`, `Z₂` run side by side against `Z₁ ∩ Z₂` (ours, from the two).
 -/
-import AC.Security.Classes
+import AC.Security.Compose
 
 universe v u
 
@@ -176,202 +176,70 @@ end Converter
 
 section realWorld
 
-variable {HS HU A E E' : Interface C}
+variable {HS HU A E E' : Interface C} (ρ : Converter HS (HU ⊕ᵢ A))
+
+theorem q_act : (ρ.act E).q = ρ.q ▷ E.q ≫ (α_ HU.q A.q E.q).hom := rfl
 
 /-- A simulator below a corruptible protocol is a simulator beside it: `ρ` acts on honest ports,
 `β` on adversarial ones. -/
-theorem realWorld_parR (X : Converter Interface.empty (HS ⊕ᵢ E)) (ρ : Converter HS (HU ⊕ᵢ A))
-    (β : Converter E E') :
-    (X.comp (Converter.parR HS β)).realWorld ρ ≈
-      (X.realWorld ρ).comp (Converter.parR HU (Converter.parR A β)) :=
-  calc (X.comp (Converter.parR HS β)).realWorld ρ
-      ≈ X.comp (((Converter.parR HS β).comp (ρ.parL E')).comp
-          (Converter.relay (Relabel.assoc HU A E'))) :=
-        ((Converter.Equiv.assoc _ _ _).comp_left _).trans (Converter.Equiv.assoc _ _ _)
-    _ ≈ X.comp ((ρ.parL E).comp ((Converter.parR (HU ⊕ᵢ A) β).comp
-          (Converter.relay (Relabel.assoc HU A E')))) :=
-        Converter.Equiv.comp_right X <| ((commuteIso ρ β).symm.equiv.comp_left _).trans
-          (Converter.Equiv.assoc _ _ _)
-    _ ≈ X.comp ((ρ.parL E).comp ((Converter.relay (Relabel.assoc HU A E)).comp
-          (Converter.parR HU (Converter.parR A β)))) :=
-        Converter.Equiv.comp_right X <| Converter.Equiv.comp_right _ <|
-          natural_of (natAssocRight HU A β)
-    _ ≈ _ := ((Converter.Equiv.comp_right X (Converter.Equiv.assoc _ _ _).symm).trans
-          (Converter.Equiv.assoc _ _ _).symm).trans ((Converter.Equiv.assoc _ _ _).symm.comp_left _)
+@[reassoc] theorem act_natural (β : Converter E E') :
+    HS.q ◁ β.q ≫ (ρ.act E').q = (ρ.act E).q ≫ HU.q ◁ A.q ◁ β.q := by
+  rw [q_act, q_act, whisker_exchange_assoc, Category.assoc, ← associator_naturality_right]
+  rfl
 
-/-- **Absorbing a corruptible protocol into the distinguisher** is exact. -/
-theorem dist_realWorld (D : Converter (HU ⊕ᵢ (A ⊕ᵢ E)) Interface.verdict)
-    (X Y : Converter Interface.empty (HS ⊕ᵢ E)) (ρ : Converter HS (HU ⊕ᵢ A)) :
-    dist D (X.realWorld ρ) (Y.realWorld ρ) =
-      dist ((ρ.parL E).comp ((Converter.relay (Relabel.assoc HU A E)).comp D)) X Y := by
-  rw [Converter.realWorld, Converter.realWorld, dist_reindex, dist_reindex]
-
-/-- The identity protocol does nothing. -/
-theorem comp_idParL (W : Converter Interface.empty (HS ⊕ᵢ E)) :
-    W.comp ((Converter.id HS).parL E) ≈ W :=
-  (Converter.Equiv.comp_right W (parLIdIso HS E).equiv).trans (Converter.compIdIso W).equiv
+/-- A corruptible protocol that passes corruptions on acts transparently beside any `E`. -/
+theorem Converter.Transparent.act {ℓS : HS.Port → Option ι} {ℓU : HU.Port → Option ι}
+    (hρ : ρ.Transparent ℓS (honestLabels ℓU A)) :
+    (ρ.act E).Transparent (honestLabels ℓS E) (honestLabels ℓU (A ⊕ᵢ E)) :=
+  (hρ.parL (ℓ' := fun _ => none)).comp (Converter.transparent_relay _ (by rintro (u | a | e) <;> rfl))
 
 end realWorld
 
-/-! ## Sequential composition of corruptible protocols -/
+/-! ## Sequential composition of a corruptible protocol -/
 
 section seq
 
-variable {HS HU A ER ES EU Z Z' : Interface C}
+variable {HS HU A ER ES EU Z Z' : Interface C} {RW : Converter Interface.empty (HS ⊕ᵢ ER)}
+  {S : Converter Interface.empty (HS ⊕ᵢ ES)} {U : Converter Interface.empty (HU ⊕ᵢ EU)}
+  {ρ : Converter HS (HU ⊕ᵢ A)} {βR : Converter ER Z} {βS : Converter ES Z}
+  {γ : Converter (A ⊕ᵢ Z) Z'} {βU : Converter EU Z'} {σ : Converter ES ER}
+  {τ : Converter EU (A ⊕ᵢ ES)} {𝒟₁a : Set (Distinguisher (HS ⊕ᵢ Z))}
+  {𝒟₁s : Set (Distinguisher (HS ⊕ᵢ ER))} {𝒟₂a 𝒟a : Set (Distinguisher (HU ⊕ᵢ Z'))}
+  {𝒟₂s : Set (Distinguisher (HU ⊕ᵢ (A ⊕ᵢ ES)))} {𝒟s : Set (Distinguisher (HU ⊕ᵢ (A ⊕ᵢ ER)))}
+  {ε₁a : Err (HS ⊕ᵢ Z)} {ε₁s : Err (HS ⊕ᵢ ER)} {ε₂a : Err (HU ⊕ᵢ Z')}
+  {ε₂s : Err (HU ⊕ᵢ (A ⊕ᵢ ES))}
 
 /-- **`seq` for a corruptible protocol** (HLM Lemma 3(1), for one honest set). If `RW` constructs `S`
 with simulator `σ`, and the corruptible protocol `ρ` run on `S` constructs `U` with simulator `τ`,
 then `ρ` run on `RW` constructs `U` with simulator `τ ; (A ◁ σ)`. The adversarial ports `A` of `ρ`
 are blocked, for availability, by `γ` in both. Errors are evaluated at the absorbed
 distinguishers. -/
-theorem Constructs.seqC {RW : Converter Interface.empty (HS ⊕ᵢ ER)}
-    {S : Converter Interface.empty (HS ⊕ᵢ ES)} {U : Converter Interface.empty (HU ⊕ᵢ EU)}
-    {ρ : Converter HS (HU ⊕ᵢ A)} {βR : Converter ER Z} {βS : Converter ES Z}
-    {γ : Converter (A ⊕ᵢ Z) Z'} {βU : Converter EU Z'} {σ : Converter ES ER}
-    {τ : Converter EU (A ⊕ᵢ ES)}
-    {ε₁a : Converter (HS ⊕ᵢ Z) Interface.verdict → ℝ} {ε₁s : Converter (HS ⊕ᵢ ER) Interface.verdict → ℝ}
-    {ε₂a : Converter (HU ⊕ᵢ Z') Interface.verdict → ℝ}
-    {ε₂s : Converter (HU ⊕ᵢ (A ⊕ᵢ ES)) Interface.verdict → ℝ}
-    (h₁ : Constructs RW (Converter.id HS) S βR βS σ ε₁a ε₁s)
-    (h₂ : Constructs (S.realWorld ρ) (Converter.id HU) U ((Converter.parR A βS).comp γ) βU τ ε₂a ε₂s) :
-    Constructs (RW.realWorld ρ) (Converter.id HU) U ((Converter.parR A βR).comp γ) βU
-      (τ.comp (Converter.parR A σ))
-      (fun D => ε₁a ((ρ.parL Z).comp ((Converter.relay (Relabel.assoc HU A Z)).comp
-        ((Converter.parR HU γ).comp D))) + ε₂a D)
-      (fun D => ε₁s ((ρ.parL ER).comp ((Converter.relay (Relabel.assoc HU A ER)).comp D)) +
-        ε₂s ((Converter.parR HU (Converter.parR A σ)).comp D)) where
-  availability := available_iff.2 fun D => by
-    -- a blocked real world is `ρ` run on a blocked world, then `γ`
-    have blocked : ∀ {E : Interface C} (W : Converter Interface.empty (HS ⊕ᵢ E)) (β : Converter E Z),
-        ((W.realWorld ρ).comp ((Converter.id HU).parL (A ⊕ᵢ E))).comp
-          (Converter.parR HU ((Converter.parR A β).comp γ)) ≈
-        ((W.comp (Converter.parR HS β)).realWorld ρ).comp (Converter.parR HU γ) := fun W β =>
-      calc _ ≈ (W.realWorld ρ).comp (Converter.parR HU ((Converter.parR A β).comp γ)) :=
-            (comp_idParL _).comp_left _
-        _ ≈ ((W.realWorld ρ).comp (Converter.parR HU (Converter.parR A β))).comp
-              (Converter.parR HU γ) :=
-            (Converter.Equiv.comp_right _ (parRCompIso _ _ _).equiv).trans
-              (Converter.Equiv.assoc _ _ _).symm
-        _ ≈ _ := (realWorld_parR W ρ β).symm.comp_left _
-    rw [dist_congr (blocked RW βR) (Converter.Equiv.refl _)]
-    calc _ ≤ dist D (((RW.comp (Converter.parR HS βR)).realWorld ρ).comp (Converter.parR HU γ))
-            (((S.comp (Converter.parR HS βS)).realWorld ρ).comp (Converter.parR HU γ)) +
-          dist D (((S.comp (Converter.parR HS βS)).realWorld ρ).comp (Converter.parR HU γ))
-            (U.comp (Converter.parR HU βU)) := dist_triangle _ _ _ _
-      _ ≤ _ := by
-          refine add_le_add ?_ ?_
-          · rw [dist_reindex, dist_realWorld,
-              ← dist_congr (((comp_idParL RW).comp_left (Converter.parR HS βR)))
-                (Converter.Equiv.refl _)]
-            exact h₁.availability _
-          · rw [← dist_congr (blocked S βS) (Converter.Equiv.refl _)]
-            exact h₂.availability D
-  security := secure_iff.2 fun D => by
-    have e₁ : U.comp (Converter.parR HU (τ.comp (Converter.parR A σ))) ≈
-        (U.comp (Converter.parR HU τ)).comp (Converter.parR HU (Converter.parR A σ)) :=
-      (Converter.Equiv.comp_right U (parRCompIso _ _ _).equiv).trans
-        (Converter.Equiv.assoc _ _ _).symm
-    rw [dist_congr e₁ (comp_idParL _)]
-    calc _ ≤ dist D ((U.comp (Converter.parR HU τ)).comp (Converter.parR HU (Converter.parR A σ)))
-            ((S.realWorld ρ).comp (Converter.parR HU (Converter.parR A σ))) +
-          dist D ((S.realWorld ρ).comp (Converter.parR HU (Converter.parR A σ)))
-            (RW.realWorld ρ) := dist_triangle _ _ _ _
-      _ ≤ _ := by
-          rw [add_comm]
-          refine add_le_add ?_ ?_
-          · rw [dist_congr (realWorld_parR S ρ σ).symm (Converter.Equiv.refl _), dist_realWorld,
-              ← dist_congr (Converter.Equiv.refl _) (comp_idParL RW)]
-            exact h₁.security _
-          · rw [dist_reindex, ← dist_congr (Converter.Equiv.refl _) (comp_idParL (S.realWorld ρ))]
-            exact h₂.security _
-
-end seq
-
-/-! ## Constructions against classes: congruence, monotonicity, `seq` -/
-
-section classes
-
-variable {HR ER HF EF Z : Interface C}
-
-theorem ConstructsAgainst.mono {𝒟a 𝒟a' : Converter (HF ⊕ᵢ Z) Interface.verdict → Prop}
-    {𝒟s 𝒟s' : Converter (HF ⊕ᵢ ER) Interface.verdict → Prop}
-    {R : Converter Interface.empty (HR ⊕ᵢ ER)} {π : Converter HR HF}
-    {F : Converter Interface.empty (HF ⊕ᵢ EF)} {βR : Converter ER Z} {βF : Converter EF Z}
-    {σ : Converter EF ER} {εa : Converter (HF ⊕ᵢ Z) Interface.verdict → ℝ}
-    {εs : Converter (HF ⊕ᵢ ER) Interface.verdict → ℝ}
-    (h : ConstructsAgainst 𝒟a 𝒟s R π F βR βF σ εa εs) (ha : ∀ D, 𝒟a' D → 𝒟a D)
-    (hs : ∀ D, 𝒟s' D → 𝒟s D) : ConstructsAgainst 𝒟a' 𝒟s' R π F βR βF σ εa εs := by
-  obtain ⟨h₁, h₂⟩ := constructsAgainst_iff.1 h
-  exact constructsAgainst_iff.2 ⟨fun D hD => h₁ D (ha D hD), fun D hD => h₂ D (hs D hD)⟩
-
-/-- Against classes containing every distinguisher, a construction against classes is a
-construction. -/
-theorem constructsAgainst_iff_of_all {𝒟a : Converter (HF ⊕ᵢ Z) Interface.verdict → Prop}
-    {𝒟s : Converter (HF ⊕ᵢ ER) Interface.verdict → Prop}
-    {R : Converter Interface.empty (HR ⊕ᵢ ER)} {π : Converter HR HF}
-    {F : Converter Interface.empty (HF ⊕ᵢ EF)} {βR : Converter ER Z} {βF : Converter EF Z}
-    {σ : Converter EF ER} {εa : Converter (HF ⊕ᵢ Z) Interface.verdict → ℝ}
-    {εs : Converter (HF ⊕ᵢ ER) Interface.verdict → ℝ} (ha : ∀ D, 𝒟a D) (hs : ∀ D, 𝒟s D) :
-    ConstructsAgainst 𝒟a 𝒟s R π F βR βF σ εa εs ↔ Constructs R π F βR βF σ εa εs := by
-  rw [constructsAgainst_iff]
-  exact ⟨fun h => ⟨fun D => h.1 D (ha D), fun D => h.2 D (hs D)⟩,
-    fun h => ⟨fun D _ => h.availability D, fun D _ => h.security D⟩⟩
-
-theorem ConstructsAgainst.of_equiv {𝒟a : Converter (HF ⊕ᵢ Z) Interface.verdict → Prop}
-    {𝒟s : Converter (HF ⊕ᵢ ER) Interface.verdict → Prop}
-    {R : Converter Interface.empty (HR ⊕ᵢ ER)} {π π' : Converter HR HF}
-    {F : Converter Interface.empty (HF ⊕ᵢ EF)} {βR : Converter ER Z} {βF : Converter EF Z}
-    {σ : Converter EF ER} {εa : Converter (HF ⊕ᵢ Z) Interface.verdict → ℝ}
-    {εs : Converter (HF ⊕ᵢ ER) Interface.verdict → ℝ}
-    (h : ConstructsAgainst 𝒟a 𝒟s R π F βR βF σ εa εs) (hπ : π ≈ π') :
-    ConstructsAgainst 𝒟a 𝒟s R π' F βR βF σ εa εs :=
-  Constructs.of_equiv h hπ (Converter.Equiv.refl _)
-
-/-- Doing nothing, against any classes. -/
-theorem ConstructsAgainst.refl (𝒟a : Converter (HR ⊕ᵢ Z) Interface.verdict → Prop)
-    (𝒟s : Converter (HR ⊕ᵢ ER) Interface.verdict → Prop)
-    (R : Converter Interface.empty (HR ⊕ᵢ ER)) (β : Converter ER Z) :
-    ConstructsAgainst 𝒟a 𝒟s R (Converter.id HR) R β β (Converter.id ER) (fun _ => 0) (fun _ => 0) :=
-  constructsAgainst_iff.2 ⟨fun D _ => (Constructs.refl R β).availability D,
-    fun D _ => (Constructs.refl R β).security D⟩
-
-variable {HS HU A ES EU Z' : Interface C}
-
-/-- **`seq` for a corruptible protocol, against classes.** -/
-theorem ConstructsAgainst.seqC {RW : Converter Interface.empty (HS ⊕ᵢ ER)}
-    {S : Converter Interface.empty (HS ⊕ᵢ ES)} {U : Converter Interface.empty (HU ⊕ᵢ EU)}
-    {ρ : Converter HS (HU ⊕ᵢ A)} {βR : Converter ER Z} {βS : Converter ES Z}
-    {γ : Converter (A ⊕ᵢ Z) Z'} {βU : Converter EU Z'} {σ : Converter ES ER}
-    {τ : Converter EU (A ⊕ᵢ ES)}
-    {𝒟₁a : Converter (HS ⊕ᵢ Z) Interface.verdict → Prop}
-    {𝒟₁s : Converter (HS ⊕ᵢ ER) Interface.verdict → Prop}
-    {𝒟₂a 𝒟a : Converter (HU ⊕ᵢ Z') Interface.verdict → Prop}
-    {𝒟₂s : Converter (HU ⊕ᵢ (A ⊕ᵢ ES)) Interface.verdict → Prop}
-    {𝒟s : Converter (HU ⊕ᵢ (A ⊕ᵢ ER)) Interface.verdict → Prop}
-    {ε₁a : Converter (HS ⊕ᵢ Z) Interface.verdict → ℝ} {ε₁s : Converter (HS ⊕ᵢ ER) Interface.verdict → ℝ}
-    {ε₂a : Converter (HU ⊕ᵢ Z') Interface.verdict → ℝ}
-    {ε₂s : Converter (HU ⊕ᵢ (A ⊕ᵢ ES)) Interface.verdict → ℝ}
-    (h₁ : ConstructsAgainst 𝒟₁a 𝒟₁s RW (Converter.id HS) S βR βS σ ε₁a ε₁s)
-    (h₂ : ConstructsAgainst 𝒟₂a 𝒟₂s (S.realWorld ρ) (Converter.id HU) U
-      ((Converter.parR A βS).comp γ) βU τ ε₂a ε₂s)
-    (ca : ∀ D, 𝒟a D → 𝒟₁a ((ρ.parL Z).comp ((Converter.relay (Relabel.assoc HU A Z)).comp
-      ((Converter.parR HU γ).comp D))) ∧ 𝒟₂a D)
-    (cs : ∀ D, 𝒟s D → 𝒟₁s ((ρ.parL ER).comp ((Converter.relay (Relabel.assoc HU A ER)).comp D)) ∧
-      𝒟₂s ((Converter.parR HU (Converter.parR A σ)).comp D)) :
+theorem ConstructsAgainst.seqC (h₁ : ConstructsAgainst 𝒟₁a 𝒟₁s RW (Converter.id HS) S βR βS σ ε₁a ε₁s)
+    (h₂ : ConstructsAgainst 𝒟₂a 𝒟₂s (S.realWorld ρ) (Converter.id HU) U ((Converter.parR A βS).comp γ)
+      βU τ ε₂a ε₂s)
+    (ca : ∀ D ∈ 𝒟a, ((ρ.act Z).comp (Converter.parR HU γ)).comp D ∈ 𝒟₁a ∧ D ∈ 𝒟₂a := by simp)
+    (cs : ∀ D ∈ 𝒟s, (ρ.act ER).comp D ∈ 𝒟₁s ∧
+      (Converter.parR HU (Converter.parR A σ)).comp D ∈ 𝒟₂s := by simp) :
     ConstructsAgainst 𝒟a 𝒟s (RW.realWorld ρ) (Converter.id HU) U ((Converter.parR A βR).comp γ) βU
       (τ.comp (Converter.parR A σ))
-      (fun D => ε₁a ((ρ.parL Z).comp ((Converter.relay (Relabel.assoc HU A Z)).comp
-        ((Converter.parR HU γ).comp D))) + ε₂a D)
-      (fun D => ε₁s ((ρ.parL ER).comp ((Converter.relay (Relabel.assoc HU A ER)).comp D)) +
-        ε₂s ((Converter.parR HU (Converter.parR A σ)).comp D)) := by
-  have h := Constructs.seqC h₁ h₂
-  refine constructsAgainst_iff.2 ⟨fun D hD => ?_, fun D hD => ?_⟩
-  · have := h.availability D
-    simpa [restrictErr, (ca D hD).1, (ca D hD).2] using this
-  · have := h.security D
-    simpa [restrictErr, (cs D hD).1, (cs D hD).2] using this
+      (fun D => ε₁a (((ρ.act Z).comp (Converter.parR HU γ)).comp D) + ε₂a D)
+      (fun D => ε₁s ((ρ.act ER).comp D) + ε₂s ((Converter.parR HU (Converter.parR A σ)).comp D)) where
+  availability D hD :=
+    (dist_triangle D _ (((S.realWorld ρ).comp ((Converter.id HU).parL (A ⊕ᵢ ES))).comp
+      (Converter.parR HU ((Converter.parR A βS).comp γ))) _).trans <| add_le_add
+      (dist_le_of_reindex (h₁.availability _ (ca D hD).1)
+        (by simp only [Converter.realWorld]; sysq; simp only [act_natural_assoc])
+        (by simp only [Converter.realWorld]; sysq; simp only [act_natural_assoc]))
+      (h₂.availability D (ca D hD).2)
+  security D hD :=
+    (dist_triangle D _ ((S.realWorld ρ).comp (Converter.parR HU (Converter.parR A σ))) _).trans <|
+      (add_comm _ _).trans_le <| add_le_add
+        (dist_le_of_reindex (h₁.security _ (cs D hD).1)
+          (by simp only [Converter.realWorld]; sysq; simp only [act_natural])
+          (by simp only [Converter.realWorld]; sysq))
+        (dist_le_of_reindex (h₂.security _ (cs D hD).2) (by sysq) (by sysq))
 
-end classes
+end seq
 
 /-! ## Closure: absorbed distinguishers keep their corruption pattern -/
 
@@ -446,20 +314,20 @@ theorem Prog.Upfront.within :
         exact Prog.Within.mono (fun t ht => by simp [ht]) (fun t ht => by simp [ht]) _ _ hp.2
   | _, _, @Prog.case _ _ _ _ _ _ _ _ _ _ _ k, _, s, hp => fun x => Prog.Upfront.within (k x) s (hp x)
 
-variable {HR HF Z : Interface C} {ER EF : Set ι → Interface C}
+variable {HR HF Z : Interface C} {ER EF : Set ι → Interface C} {𝔄 𝔄' : AdvModel ι HF}
+  {ℓ : HF.Port → Option ι} {RW : ∀ X, Converter Interface.empty (HF ⊕ᵢ ER X)}
+  {F : ∀ X, Converter Interface.empty (HF ⊕ᵢ EF X)} {βR : ∀ X, Converter (ER X) Z}
+  {βF : ∀ X, Converter (EF X) Z} {σ : ∀ X, Converter (EF X) (ER X)}
+  {εa εa' : Set ι → Err (HF ⊕ᵢ Z)} {εs εs' : ∀ X, Err (HF ⊕ᵢ ER X)}
 
-/-- **Constructions are monotone in the adversary model.** -/
-theorem AdvConstructs.mono {𝔄 𝔄' : AdvModel ι HF} {ℓ : HF.Port → Option ι}
-    {RW : ∀ X, Converter Interface.empty (HF ⊕ᵢ ER X)} {F : ∀ X, Converter Interface.empty (HF ⊕ᵢ EF X)}
-    {βR : ∀ X, Converter (ER X) Z} {βF : ∀ X, Converter (EF X) Z} {σ : ∀ X, Converter (EF X) (ER X)}
-    {εa : Set ι → Converter (HF ⊕ᵢ Z) Interface.verdict → ℝ}
-    {εs : ∀ X, Converter (HF ⊕ᵢ ER X) Interface.verdict → ℝ}
-    (h : AdvConstructs 𝔄' ℓ RW F βR βF σ εa εs) (hle : 𝔄.le 𝔄') :
-    AdvConstructs 𝔄 ℓ RW F βR βF σ εa εs := by
+/-- **Constructions are monotone in the adversary model, and in the errors.** -/
+theorem AdvConstructs.mono (h : AdvConstructs 𝔄' ℓ RW F βR βF σ εa εs) (hle : 𝔄.le 𝔄')
+    (ha : ∀ X D, εa X D ≤ εa' X D) (hs : ∀ X D, εs X D ≤ εs' X D) :
+    AdvConstructs 𝔄 ℓ RW F βR βF σ εa' εs' := by
   rintro ⟨X, 𝒟⟩ hp
   obtain ⟨⟨X', 𝒟'⟩, hq, hX, h𝒟⟩ := hle _ hp
   obtain rfl : X' = X := hX
-  exact (h _ hq).mono (fun _ hD => hD) (h𝒟 _)
+  exact (h _ hq).mono subset_rfl (h𝒟 _) (fun D _ => ha _ D) (fun D _ => hs _ D)
 
 /-- **Static corruption is a submodel of adaptive corruption** (HLM Lemma 4). -/
 theorem AdvModel.static_le_adaptive {H : Interface C} (ℓ : H.Port → Option ι) {Z : Set (Set ι)}
@@ -471,75 +339,49 @@ theorem AdvModel.static_le_adaptive {H : Interface C} (ℓ : H.Port → Option �
   exact Prog.Within.mono key key _ _ (Prog.Upfront.within _ ∅ hD)
 
 /-- **CC-adaptive security implies static security** (HLM Lemma 4). -/
-theorem AdvConstructs.static {ℓ : HF.Port → Option ι} {Z' : Set (Set ι)}
-    (hZ : Prog.DownClosed (· ∈ Z'))
-    {RW : ∀ X, Converter Interface.empty (HF ⊕ᵢ ER X)} {F : ∀ X, Converter Interface.empty (HF ⊕ᵢ EF X)}
-    {βR : ∀ X, Converter (ER X) Z} {βF : ∀ X, Converter (EF X) Z} {σ : ∀ X, Converter (EF X) (ER X)}
-    {εa : Set ι → Converter (HF ⊕ᵢ Z) Interface.verdict → ℝ}
-    {εs : ∀ X, Converter (HF ⊕ᵢ ER X) Interface.verdict → ℝ}
+theorem AdvConstructs.static {Z' : Set (Set ι)} (hZ : Prog.DownClosed (· ∈ Z'))
     (h : AdvConstructs (AdvModel.Adaptive ℓ Z') ℓ RW F βR βF σ εa εs) :
     AdvConstructs (AdvModel.Static ℓ Z') ℓ RW F βR βF σ εa εs :=
-  h.mono (AdvModel.static_le_adaptive ℓ hZ)
+  h.mono (AdvModel.static_le_adaptive ℓ hZ) (fun _ _ => le_rfl) (fun _ _ => le_rfl)
 
 /-- **UC-adaptive security implies CC-adaptive security** (HLM Lemma 7). The simulator for honest
 set `X` forgets what `F X` leaks beyond `F` (`forget X`), then runs the UC simulator. -/
-theorem UCAdaptiveConstructs.adaptive {ℓ : HF.Port → Option ι} {Z' : Set (Set ι)}
-    {ER₀ EF₀ : Interface C} {RW : Converter Interface.empty (HF ⊕ᵢ ER₀)}
-    {F₀ : Converter Interface.empty (HF ⊕ᵢ EF₀)} {βR : Converter ER₀ Z} {βF : Converter EF₀ Z}
-    {σ : Converter EF₀ ER₀} {εa : Converter (HF ⊕ᵢ Z) Interface.verdict → ℝ}
-    {εs : Converter (HF ⊕ᵢ ER₀) Interface.verdict → ℝ}
-    (h : UCAdaptiveConstructs ℓ Z' RW F₀ βR βF σ εa εs)
-    (F : ∀ X, Converter Interface.empty (HF ⊕ᵢ EF X)) (forget : ∀ X, Converter (EF X) EF₀)
-    (hF : ∀ X, (F X).comp (Converter.parR HF (forget X)) ≈ F₀) :
+theorem UCAdaptiveConstructs.adaptive {Z' : Set (Set ι)} {ER₀ EF₀ : Interface C}
+    {RW : Converter Interface.empty (HF ⊕ᵢ ER₀)} {F₀ : Converter Interface.empty (HF ⊕ᵢ EF₀)}
+    {βR : Converter ER₀ Z} {βF : Converter EF₀ Z} {σ : Converter EF₀ ER₀} {εa : Err (HF ⊕ᵢ Z)}
+    {εs : Err (HF ⊕ᵢ ER₀)} (h : UCAdaptiveConstructs ℓ Z' RW F₀ βR βF σ εa εs)
+    (forget : ∀ X, Converter (EF X) EF₀) (hF : ∀ X, (F X).comp (Converter.parR HF (forget X)) ≈ F₀) :
     AdvConstructs (AdvModel.Adaptive ℓ Z') ℓ (fun _ => RW) F (fun _ => βR)
       (fun X => (forget X).comp βF) (fun X => (forget X).comp σ) (fun _ => εa) (fun _ => εs) := by
   rintro _ ⟨X, rfl⟩
-  obtain ⟨ha, hs⟩ := constructsAgainst_iff.1 h
   have e : ∀ {E : Interface C} (γ : Converter EF₀ E),
-      (F X).comp (Converter.parR HF ((forget X).comp γ)) ≈ F₀.comp (Converter.parR HF γ) := fun γ =>
-    (Converter.Equiv.comp_right _ (parRCompIso _ _ _).equiv).trans <|
-      (Converter.Equiv.assoc _ _ _).symm.trans ((hF X).comp_left _)
-  refine constructsAgainst_iff.2 ⟨fun D hD => ?_, fun D hD => ?_⟩
-  · rw [dist_congr (Converter.Equiv.refl _) (e βF)]; exact ha D hD
-  · rw [dist_congr (e σ) (Converter.Equiv.refl _)]
-    exact hs D (Prog.Within.mono (fun t ht => ht.2) (fun t ht => ht.2) _ _ hD)
+      ((F X).comp (Converter.parR HF ((forget X).comp γ))).q = (F₀.comp (Converter.parR HF γ)).q :=
+    fun γ => by
+      have := Converter.q_eq_q.2 (hF X)
+      simp only [Converter.q_comp, Converter.q_parR] at this ⊢
+      rw [MonoidalCategory.whiskerLeft_comp, ← Category.assoc, this]
+  exact ⟨fun D hD => dist_le_of_q (h.availability D hD) rfl (e βF),
+    fun D hD => dist_le_of_q (h.security D (Prog.Within.mono (fun t ht => ht.2) (fun t ht => ht.2) _ _ hD))
+      (e σ) rfl⟩
 
 /-- **Without corruption ports, an adaptive construction is a family of constructions.** -/
-theorem advConstructs_noCorruption {Z' : Set (Set ι)} (h0 : ∅ ∈ Z')
-    {RW : ∀ X, Converter Interface.empty (HF ⊕ᵢ ER X)} {F : ∀ X, Converter Interface.empty (HF ⊕ᵢ EF X)}
-    {βR : ∀ X, Converter (ER X) Z} {βF : ∀ X, Converter (EF X) Z} {σ : ∀ X, Converter (EF X) (ER X)}
-    {εa : Set ι → Converter (HF ⊕ᵢ Z) Interface.verdict → ℝ}
-    {εs : ∀ X, Converter (HF ⊕ᵢ ER X) Interface.verdict → ℝ} :
+theorem advConstructs_noCorruption {Z' : Set (Set ι)} (h0 : ∅ ∈ Z') :
     AdvConstructs (AdvModel.Adaptive (fun _ => none) Z') (fun _ => none) RW F βR βF σ εa εs ↔
       ∀ X, Constructs (RW X) (Converter.id HF) (F X) (βR X) (βF X) (σ X) (εa X) (εs X) := by
   have all : ∀ {E : Interface C} (G : Set ι → Prop), G ∅ →
-      ∀ D : Converter (HF ⊕ᵢ E) Interface.verdict, respecting (fun _ => none) G E D := fun G hG D =>
+      Set.univ ⊆ respecting (H := HF) (fun _ => none) G E := fun G hG D _ =>
     Prog.within_none (by rintro (j | j) <;> rfl) _ _ hG hG
   refine ⟨fun h X => ?_, fun h => ?_⟩
-  · exact (constructsAgainst_iff_of_all (all (· = ∅) rfl)
-      (all (fun t => Disjoint t X ∧ t ∈ Z') ⟨Set.empty_disjoint _, h0⟩)).1 (h _ ⟨X, rfl⟩)
+  · exact (h _ ⟨X, rfl⟩).mono (all _ rfl) (all _ ⟨Set.empty_disjoint _, h0⟩)
+      (fun _ _ => le_rfl) (fun _ _ => le_rfl)
   · rintro _ ⟨X, rfl⟩
-    exact (constructsAgainst_iff_of_all (all (· = ∅) rfl)
-      (all (fun t => Disjoint t X ∧ t ∈ Z') ⟨Set.empty_disjoint _, h0⟩)).2 (h X)
+    exact (h X).mono (Set.subset_univ _) (Set.subset_univ _) (fun _ _ => le_rfl) (fun _ _ => le_rfl)
 
 end models
 
 /-! ## Composition of adaptive constructions -/
 
 section compose
-
-/-- Looser errors. -/
-theorem AdvConstructs.mono_err {HF Z : Interface C} {ER EF : Set ι → Interface C}
-    {𝔄 : AdvModel ι HF} {ℓ : HF.Port → Option ι}
-    {RW : ∀ X, Converter Interface.empty (HF ⊕ᵢ ER X)} {F : ∀ X, Converter Interface.empty (HF ⊕ᵢ EF X)}
-    {βR : ∀ X, Converter (ER X) Z} {βF : ∀ X, Converter (EF X) Z} {σ : ∀ X, Converter (EF X) (ER X)}
-    {εa εa' : Set ι → Converter (HF ⊕ᵢ Z) Interface.verdict → ℝ}
-    {εs εs' : ∀ X, Converter (HF ⊕ᵢ ER X) Interface.verdict → ℝ}
-    (h : AdvConstructs 𝔄 ℓ RW F βR βF σ εa εs) (ha : ∀ X D, εa X D ≤ εa' X D)
-    (hs : ∀ X D, εs X D ≤ εs' X D) : AdvConstructs 𝔄 ℓ RW F βR βF σ εa' εs' := fun p hp => by
-  obtain ⟨h₁, h₂⟩ := constructsAgainst_iff.1 (h p hp)
-  exact constructsAgainst_iff.2 ⟨fun D hD => (h₁ D hD).trans (ha _ D),
-    fun D hD => (h₂ D hD).trans (hs _ D)⟩
 
 variable {HS HU A Z Z' : Interface C} {ER ES EU : Set ι → Interface C}
 
@@ -554,31 +396,23 @@ theorem AdvConstructs.seq {ℓS : HS.Port → Option ι} {ℓU : HU.Port → Opt
     {U : ∀ X, Converter Interface.empty (HU ⊕ᵢ EU X)} {βR : ∀ X, Converter (ER X) Z}
     {βS : ∀ X, Converter (ES X) Z} {γ : Converter (A ⊕ᵢ Z) Z'} {βU : ∀ X, Converter (EU X) Z'}
     {σ : ∀ X, Converter (ES X) (ER X)} {τ : ∀ X, Converter (EU X) (A ⊕ᵢ ES X)}
-    {ε₁a : Set ι → Converter (HS ⊕ᵢ Z) Interface.verdict → ℝ}
-    {ε₁s : ∀ X, Converter (HS ⊕ᵢ ER X) Interface.verdict → ℝ}
-    {ε₂a : Set ι → Converter (HU ⊕ᵢ Z') Interface.verdict → ℝ}
-    {ε₂s : ∀ X, Converter (HU ⊕ᵢ (A ⊕ᵢ ES X)) Interface.verdict → ℝ}
+    {ε₁a : Set ι → Err (HS ⊕ᵢ Z)} {ε₁s : ∀ X, Err (HS ⊕ᵢ ER X)} {ε₂a : Set ι → Err (HU ⊕ᵢ Z')}
+    {ε₂s : ∀ X, Err (HU ⊕ᵢ (A ⊕ᵢ ES X))}
     (h₁ : AdvConstructs (AdvModel.Adaptive ℓS Zs) ℓS RW S βR βS σ ε₁a ε₁s)
     (h₂ : AdvConstructs (ER := fun X => A ⊕ᵢ ES X) (AdvModel.Adaptive ℓU Zs) ℓU
       (fun X => (S X).realWorld ρ) U (fun X => (Converter.parR A (βS X)).comp γ) βU τ ε₂a ε₂s) :
     AdvConstructs (ER := fun X => A ⊕ᵢ ER X) (AdvModel.Adaptive ℓU Zs) ℓU
       (fun X => (RW X).realWorld ρ) U (fun X => (Converter.parR A (βR X)).comp γ) βU
       (fun X => (τ X).comp (Converter.parR A (σ X)))
-      (fun X D => ε₁a X ((ρ.parL Z).comp ((Converter.relay (Relabel.assoc HU A Z)).comp
-        ((Converter.parR HU γ).comp D))) + ε₂a X D)
-      (fun X D => ε₁s X ((ρ.parL (ER X)).comp ((Converter.relay (Relabel.assoc HU A (ER X))).comp D)) +
+      (fun X D => ε₁a X (((ρ.act Z).comp (Converter.parR HU γ)).comp D) + ε₂a X D)
+      (fun X D => ε₁s X ((ρ.act (ER X)).comp D) +
         ε₂s X ((Converter.parR HU (Converter.parR A (σ X))).comp D)) := by
   rintro _ ⟨X, rfl⟩
-  have trel : ∀ E : Interface C, (Converter.relay (Relabel.assoc HU A E)).Transparent
-      (Sum.elim (honestLabels ℓU A) fun _ => none) (honestLabels ℓU (A ⊕ᵢ E)) := fun E =>
-    Converter.transparent_relay _ (by rintro (u | a | e) <;> rfl)
-  have tρ : ∀ E : Interface C, (ρ.parL E).Transparent (honestLabels ℓS E)
-      (Sum.elim (honestLabels ℓU A) fun _ => none) := fun E => hρ.parL
   refine ConstructsAgainst.seqC (h₁ _ ⟨X, rfl⟩) (h₂ _ ⟨X, rfl⟩) (fun D hD => ⟨?_, hD⟩)
     (fun D hD => ⟨?_, ?_⟩)
-  · exact ((hD.comp (Converter.Transparent.parR (Converter.transparent_none γ)) downClosed_empty).comp
-      (trel Z) downClosed_empty).comp (tρ Z) downClosed_empty
-  · exact (hD.comp (trel _) (downClosed_adaptive hZ)).comp (tρ _) (downClosed_adaptive hZ)
+  · exact hD.comp (hρ.act.comp (Converter.Transparent.parR (Converter.transparent_none γ)))
+      downClosed_empty
+  · exact hD.comp hρ.act (downClosed_adaptive hZ)
   · exact hD.comp (Converter.Transparent.parR (Converter.transparent_none _))
       (downClosed_adaptive hZ)
 
@@ -596,10 +430,8 @@ theorem AdvConstructs.par {ℓ₁ : HF₁.Port → Option ι} {ℓ₂ : HF₂.Po
     {βR₁ : ∀ X, Converter (ER₁ X) Z₁} {βF₁ : ∀ X, Converter (EF₁ X) Z₁}
     {βR₂ : ∀ X, Converter (ER₂ X) Z₂} {βF₂ : ∀ X, Converter (EF₂ X) Z₂}
     {σ₁ : ∀ X, Converter (EF₁ X) (ER₁ X)} {σ₂ : ∀ X, Converter (EF₂ X) (ER₂ X)}
-    {ε₁a : Set ι → Converter (HF₁ ⊕ᵢ Z₁) Interface.verdict → ℝ}
-    {ε₁s : ∀ X, Converter (HF₁ ⊕ᵢ ER₁ X) Interface.verdict → ℝ}
-    {ε₂a : Set ι → Converter (HF₂ ⊕ᵢ Z₂) Interface.verdict → ℝ}
-    {ε₂s : ∀ X, Converter (HF₂ ⊕ᵢ ER₂ X) Interface.verdict → ℝ}
+    {ε₁a : Set ι → Err (HF₁ ⊕ᵢ Z₁)} {ε₁s : ∀ X, Err (HF₁ ⊕ᵢ ER₁ X)}
+    {ε₂a : Set ι → Err (HF₂ ⊕ᵢ Z₂)} {ε₂s : ∀ X, Err (HF₂ ⊕ᵢ ER₂ X)}
     (h₁ : AdvConstructs (AdvModel.Adaptive ℓ₁ Zs₁) ℓ₁ RW₁ F₁ βR₁ βF₁ σ₁ ε₁a ε₁s)
     (h₂ : AdvConstructs (AdvModel.Adaptive ℓ₂ Zs₂) ℓ₂ RW₂ F₂ βR₂ βF₂ σ₂ ε₂a ε₂s) :
     AdvConstructs (ER := fun X => ER₁ X ⊕ᵢ ER₂ X) (EF := fun X => EF₁ X ⊕ᵢ EF₂ X)
@@ -613,10 +445,9 @@ theorem AdvConstructs.par {ℓ₁ : HF₁.Port → Option ι} {ℓ₂ : HF₂.Po
         ε₂s X ((((F₁ X).comp (Converter.parR HF₁ (σ₁ X))).absorbL HF₂ (ER₂ X)).comp D)) := by
   rintro _ ⟨X, rfl⟩
   have hZ : Prog.DownClosed (· ∈ Zs₁ ∩ Zs₂) := fun _ _ h ht => ⟨hZ₁ h ht.1, hZ₂ h ht.2⟩
-  have hidem : (Converter.id HF₁).par (Converter.id HF₂) ≈ Converter.id (HF₁ ⊕ᵢ HF₂) :=
-    (parIdIso _ _).equiv.trans (parLIdIso _ _).equiv
   refine ConstructsAgainst.of_equiv (ConstructsAgainst.par (h₁ _ ⟨X, rfl⟩) (h₂ _ ⟨X, rfl⟩)
-    (fun D hD => ⟨?_, ?_⟩) (fun D hD => ⟨?_, ?_⟩)) hidem
+    (fun D hD => ⟨?_, ?_⟩) (fun D hD => ⟨?_, ?_⟩))
+    Converter.id_par_id (Converter.Equiv.refl _)
   · exact hD.comp (transparent_absorbR ℓ₁ ℓ₂ _) downClosed_empty
   · exact hD.comp (transparent_absorbL ℓ₁ ℓ₂ _) downClosed_empty
   · exact Prog.Within.mono (fun t ht => ⟨ht.1, ht.2.1⟩) (fun t ht => ⟨ht.1, ht.2.1⟩) _ _
@@ -630,9 +461,7 @@ theorem AdvConstructs.frame {H' E' : Interface C} {ℓ : HF₁.Port → Option �
     (hZ : Prog.DownClosed (· ∈ Zs))
     {RW : ∀ X, Converter Interface.empty (HF₁ ⊕ᵢ ER₁ X)} {F : ∀ X, Converter Interface.empty (HF₁ ⊕ᵢ EF₁ X)}
     {βR : ∀ X, Converter (ER₁ X) Z₁} {βF : ∀ X, Converter (EF₁ X) Z₁}
-    {σ : ∀ X, Converter (EF₁ X) (ER₁ X)}
-    {εa : Set ι → Converter (HF₁ ⊕ᵢ Z₁) Interface.verdict → ℝ}
-    {εs : ∀ X, Converter (HF₁ ⊕ᵢ ER₁ X) Interface.verdict → ℝ}
+    {σ : ∀ X, Converter (EF₁ X) (ER₁ X)} {εa : Set ι → Err (HF₁ ⊕ᵢ Z₁)} {εs : ∀ X, Err (HF₁ ⊕ᵢ ER₁ X)}
     (h : AdvConstructs (AdvModel.Adaptive ℓ Zs) ℓ RW F βR βF σ εa εs)
     (W : Converter Interface.empty (H' ⊕ᵢ E')) (βW : Converter E' Z₂) :
     AdvConstructs (ER := fun X => ER₁ X ⊕ᵢ E') (EF := fun X => EF₁ X ⊕ᵢ E')
@@ -649,7 +478,7 @@ theorem AdvConstructs.frame {H' E' : Interface C} {ℓ : HF₁.Port → Option �
     rintro _ ⟨X, rfl⟩; exact ConstructsAgainst.refl _ _ W βW
   have := h.par (Zs₂ := Set.univ) hZ (fun _ _ _ _ => Set.mem_univ _) hW
   rw [Set.inter_univ] at this
-  exact this.mono_err (fun _ _ => by simp) (fun _ _ => by simp)
+  exact this.mono (fun p hp => ⟨p, hp, rfl, fun _ => subset_rfl⟩) (fun _ _ => by simp) (fun _ _ => by simp)
 
 end compose
 

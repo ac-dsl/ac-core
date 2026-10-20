@@ -14,7 +14,8 @@ bicategory, and
 * **availability is an ε-2-cell between blocked worlds** (`available_iff_approxCell`);
 * admissible simulators are closed under what `seq` and `par` do to them.
 
-The raw definitions of `AC/Security/Defs.lean` are what proofs use; this file says what they mean.
+The raw definitions of `AC/Security/Defs.lean` are what proofs use; this file says what they mean,
+against every distinguisher.
 -/
 import AC.Security.Compose
 import AC.CoPara
@@ -29,20 +30,6 @@ open CategoryTheory MonoidalCategory
 
 variable {C : Type u} [Category.{v} C] [MonoidalCategory C] [SymmetricCategory C] [Model C]
 variable {P Q : Interface C}
-
-theorem Converter.q_eq_q {α β : Converter P Q} : α.q = β.q ↔ α ≈ β := SetoidSMC.Q.hom_eq_hom
-
-theorem Converter.q_surjective (f : P.q ⟶ Q.q) : ∃ α : Converter P Q, α.q = f :=
-  SetoidSMC.Q.hom_surjective f
-
-@[simp] theorem Converter.q_comp {S : Interface C} (α : Converter P Q) (β : Converter Q S) :
-    (α.comp β).q = α.q ≫ β.q := rfl
-
-@[simp] theorem Converter.q_parR {S : Interface C} (β : Converter Q S) :
-    (Converter.parR P β).q = P.q ◁ β.q := rfl
-
-@[simp] theorem Converter.q_parL {S : Interface C} (α : Converter P Q) :
-    (α.parL S).q = α.q ▷ S.q := rfl
 
 theorem Observational.dist_q (D : Converter P Interface.verdict) (W W' : Converter Interface.empty P) :
     Observational.dist (𝒞 := SysQ C) D.q W.q W'.q = AC.dist D W W' := rfl
@@ -65,17 +52,17 @@ from the ideal world `F̄` to the real world `R̄` acted on by `π`. -/
 theorem secure_iff_approxCell {R : Converter Interface.empty (HR ⊕ᵢ ER)} {π : Converter HR HF}
     {F : Converter Interface.empty (HF ⊕ᵢ EF)} {σ : Converter EF ER} (hσ : S σ.q)
     {ε : ((HF ⊕ᵢ ER).q ⟶ Observational.V) → ℝ} :
-    Secure R π F σ (fun D => ε D.q) ↔
+    Secure Set.univ R π F σ (fun D => ε D.q) ↔
       CoPara.ApproxCell (Resource.bar (S := S) F) ((Resource.bar R).postcomp π.q) σ.q ε := by
-  refine ⟨fun h => ⟨hσ, fun D => ?_⟩, fun h D => h.2 D.q⟩
+  refine ⟨fun h => ⟨hσ, fun D => ?_⟩, fun h D _ => h.2 D.q⟩
   obtain ⟨D, rfl⟩ := Converter.q_surjective D
-  exact h D
+  exact h D trivial
 
 /-- **Perfect security is a 2-cell**: a perfectly secure admissible simulator is a 2-cell
 `F̄ ⟶ R̄ ≫ π̂` of `coPara_S(SysQ C)`, where `R̄ ≫ π̂` is the composite of 1-cells. -/
 noncomputable def Secure.cell {R : Converter Interface.empty (HR ⊕ᵢ ER)} {π : Converter HR HF}
     {F : Converter Interface.empty (HF ⊕ᵢ EF)} {σ : Converter EF ER} (hσ : S σ.q)
-    (h : Secure R π F σ (fun _ => 0)) :
+    (h : Secure Set.univ R π F σ (fun _ => 0)) :
     Resource.bar (S := S) F ⟶ Resource.bar R ≫ CoPara.ofHom π.q :=
   CoPara.ApproxCell.cell ((secure_iff_approxCell hσ (ε := fun _ => 0)).1 h) ≫
     (CoPara.compOfHomIso _ _).inv
@@ -84,7 +71,7 @@ noncomputable def Secure.cell {R : Converter Interface.empty (HR ⊕ᵢ ER)} {π
 there is a 2-cell from the ideal world to the real world in `coPara_S(SysQ C)`. -/
 theorem perfectlySecure_iff_cell {R : Converter Interface.empty (HR ⊕ᵢ ER)} {π : Converter HR HF}
     {F : Converter Interface.empty (HF ⊕ᵢ EF)} :
-    (∃ σ : Converter EF ER, S σ.q ∧ Secure R π F σ (fun _ => 0)) ↔
+    (∃ σ : Converter EF ER, S σ.q ∧ Secure Set.univ R π F σ (fun _ => 0)) ↔
       Nonempty (Resource.bar (S := S) F ⟶ Resource.bar R ≫ CoPara.ofHom π.q) := by
   refine ⟨fun ⟨σ, hσ, h⟩ => ⟨Secure.cell hσ h⟩, fun ⟨c⟩ => ?_⟩
   let c' := c ≫ (CoPara.compOfHomIso _ _).hom
@@ -98,13 +85,13 @@ identity of `Z` is an ε-2-cell from the blocked ideal world to the blocked real
 theorem available_iff_approxCell {R : Converter Interface.empty (HR ⊕ᵢ ER)} {π : Converter HR HF}
     {F : Converter Interface.empty (HF ⊕ᵢ EF)} {βR : Converter ER Z} {βF : Converter EF Z}
     {ε : ((HF ⊕ᵢ Z).q ⟶ Observational.V) → ℝ} :
-    Available R π F βR βF (fun D => ε D.q) ↔
+    Available Set.univ R π F βR βF (fun D => ε D.q) ↔
       CoPara.ApproxCell ((Resource.bar (S := S) F).reparam βF.q)
         (((Resource.bar R).postcomp π.q).reparam βR.q) (𝟙 _) ε := by
-  refine ⟨fun h => ⟨S.id_mem _, fun D => ?_⟩, fun h D => ?_⟩
+  refine ⟨fun h => ⟨S.id_mem _, fun D => ?_⟩, fun h D _ => ?_⟩
   · obtain ⟨D, rfl⟩ := Converter.q_surjective D
     simp only [CoPara.Hom.reparam, MonoidalCategory.whiskerLeft_id, Category.comp_id]
-    exact (dist_comm (C := C) D _ _).trans_le (h D)
+    exact (dist_comm (C := C) D _ _).trans_le (h D trivial)
   · have := h.2 D.q
     simp only [CoPara.Hom.reparam, MonoidalCategory.whiskerLeft_id, Category.comp_id] at this
     exact (dist_comm (C := C) D _ _).trans_le this

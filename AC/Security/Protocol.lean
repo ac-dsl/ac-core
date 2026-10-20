@@ -37,17 +37,13 @@ theorem Parties.tensor_both (p q : Parties) {H H' : (Parties.both p q).Party →
     (Parties.both p q).tensor π =
       (p.tensor fun i => π (.inl i)).par (q.tensor fun i => π (.inr i)) := rfl
 
-theorem Converter.Equiv.par {P Q P' Q' : Interface C} {α α' : Converter P Q}
-    {β β' : Converter P' Q'} (h : α ≈ α') (h' : β ≈ β') : α.par β ≈ α'.par β' :=
-  Converter.Equiv.comp (Converter.Equiv.parL h P') (Converter.Equiv.parR Q h')
-
 /-- **The tensor preserves identities**: every party doing nothing is doing nothing. -/
 theorem Parties.tensor_id : (p : Parties) → (H : p.Party → Interface C) →
     p.tensor (fun i => Converter.id (H i)) ≈ Converter.id (p.iface H)
   | .one, _ => Converter.Equiv.refl _
   | .both p q, H =>
     (Converter.Equiv.par (p.tensor_id fun i => H (.inl i)) (q.tensor_id fun i => H (.inr i))).trans
-      ((parIdIso _ _).equiv.trans (parLIdIso _ _).equiv)
+      Converter.id_par_id
 
 /-- **The tensor preserves composition**: stacking two local protocols is stacking party by
 party. -/
@@ -58,7 +54,7 @@ theorem Parties.tensor_comp : (p : Parties) → {H H' H'' : p.Party → Interfac
   | .both p q, _, _, _, π, ρ =>
     (Converter.Equiv.par (p.tensor_comp (fun i => π (.inl i)) (fun i => ρ (.inl i)))
       (q.tensor_comp (fun i => π (.inr i)) (fun i => ρ (.inr i)))).trans
-      (interchangeIso _ _ _ _).symm.equiv
+      (Converter.interchange _ _ _ _)
 
 /-! ## Constructions by local protocols -/
 
@@ -70,11 +66,8 @@ theorem Constructs.seq_local {R : Converter Interface.empty (p.iface HR ⊕ᵢ E
     {T : Converter Interface.empty (p.iface HT ⊕ᵢ ET)} {U : Converter Interface.empty (p.iface HU ⊕ᵢ EU)}
     {π : ∀ i, Converter (HR i) (HT i)} {ρ : ∀ i, Converter (HT i) (HU i)}
     {βR : Converter ER Z} {βT : Converter ET Z} {βU : Converter EU Z}
-    {σ : Converter ET ER} {τ : Converter EU ET}
-    {ε₁a : Converter (p.iface HT ⊕ᵢ Z) Interface.verdict → ℝ}
-    {ε₁s : Converter (p.iface HT ⊕ᵢ ER) Interface.verdict → ℝ}
-    {ε₂a : Converter (p.iface HU ⊕ᵢ Z) Interface.verdict → ℝ}
-    {ε₂s : Converter (p.iface HU ⊕ᵢ ET) Interface.verdict → ℝ}
+    {σ : Converter ET ER} {τ : Converter EU ET} {ε₁a : Err (p.iface HT ⊕ᵢ Z)}
+    {ε₁s : Err (p.iface HT ⊕ᵢ ER)} {ε₂a : Err (p.iface HU ⊕ᵢ Z)} {ε₂s : Err (p.iface HU ⊕ᵢ ET)}
     (h₁ : Constructs R (p.tensor π) T βR βT σ ε₁a ε₁s)
     (h₂ : Constructs T (p.tensor ρ) U βT βU τ ε₂a ε₂s) :
     Constructs R (p.tensor fun i => (π i).comp (ρ i)) U βR βU (τ.comp σ)

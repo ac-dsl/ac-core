@@ -309,7 +309,7 @@ structure Converter.Hom (α β : Converter P Q) where
     | .inl j => (α.answer j).embedL
     | .inr i => Prog.pass (P := P ⊕ᵢ P') (.inr i) α.State
 ```
-<sub>`AC.Converter.parL` — AC/System/Defs.lean:236</sub>
+<sub>`AC.Converter.parL` — AC/System/Defs.lean:229</sub>
 
 `β` on the right half; questions on the left half pass straight through.
 
@@ -322,7 +322,7 @@ structure Converter.Hom (α β : Converter P Q) where
     | .inl j => Prog.pass (P := Q ⊕ᵢ P') (.inl j) β.State
     | .inr i => (β.answer i).embedR
 ```
-<sub>`AC.Converter.parR` — AC/System/Defs.lean:245</sub>
+<sub>`AC.Converter.parR` — AC/System/Defs.lean:238</sub>
 
 **Side by side.**
 
@@ -331,7 +331,7 @@ structure Converter.Hom (α β : Converter P Q) where
     Converter (P ⊕ᵢ P') (Q ⊕ᵢ Q') :=
   (α.parL P').comp (Converter.parR Q β)
 ```
-<sub>`AC.Converter.par` — AC/System/Defs.lean:254</sub>
+<sub>`AC.Converter.par` — AC/System/Defs.lean:247</sub>
 
 **Relays.** A relabelling of ports gives a stateless converter that only forwards questions. The
 associator, unitors and braiding of `⊕ᵢ` are relays.
@@ -346,7 +346,7 @@ structure Relabel (P Q : Interface C) where
   hIn : ∀ j, Q.In j = P.In (f j)
   hOut : ∀ j, Q.Out j = P.Out (f j)
 ```
-<sub>`AC.Relabel` — AC/System/Defs.lean:267</sub>
+<sub>`AC.Relabel` — AC/System/Defs.lean:260</sub>
 
 The **relay** of a relabelling: pass the question at `j` to `m.f j`, and its answer back.
 
@@ -357,7 +357,7 @@ The **relay** of a relabelling: pass the question at `j` to `m.f j`, and its ans
   answer j := .call (m.f j) (𝟙_ C) ((ρ_ (Q.In j)).hom ≫ eqToHom (m.hIn j) ≫ (λ_ _).inv)
     (.ret ((λ_ _).hom ≫ eqToHom (m.hOut j).symm ≫ (ρ_ (Q.Out j)).inv))
 ```
-<sub>`AC.Converter.relay` — AC/System/Defs.lean:275</sub>
+<sub>`AC.Converter.relay` — AC/System/Defs.lean:268</sub>
 
 ---
 
@@ -376,14 +376,14 @@ A **distinguisher** on `P` is a converter `P ⟶ 𝕍` into the verdict interfac
   In _ := 𝟙_ C
   Out _ := reg C Bool
 ```
-<sub>`AC.Interface.verdict` — AC/System/Defs.lean:290</sub>
+<sub>`AC.Interface.verdict` — AC/System/Defs.lean:283</sub>
 
 **Observation** (Def 3.1) of a closed system `W : ∅ → V`.
 
 ```lean
 noncomputable def obs (W : Converter (Interface.empty (C := C)) Interface.verdict) : ℝ := W.toRes.obs
 ```
-<sub>`AC.obs` — AC/System/Defs.lean:302</sub>
+<sub>`AC.obs` — AC/System/Defs.lean:295</sub>
 
 **Distance** (Def 3.5): how well the distinguisher `D` tells `W` from `W'`.
 
@@ -391,7 +391,7 @@ noncomputable def obs (W : Converter (Interface.empty (C := C)) Interface.verdic
 noncomputable def dist (D : Converter P Interface.verdict) (W W' : Converter (Interface.empty (C := C)) P) : ℝ :=
   |obs (W.comp D) - obs (W'.comp D)|
 ```
-<sub>`AC.dist` — AC/System/Defs.lean:305</sub>
+<sub>`AC.dist` — AC/System/Defs.lean:298</sub>
 
 A distance is at most `1`: observations are probabilities.
 
@@ -416,7 +416,7 @@ absorbing a converter into the distinguisher is exact.
 theorem dist_reindex (D : Converter Q Interface.verdict) (α : Converter P Q)
     (W W' : Converter Interface.empty P) : dist D (W.comp α) (W'.comp α) = dist (α.comp D) W W' := ⋯
 ```
-<sub>`AC.dist_reindex` — AC/System/Equiv.lean:191</sub>
+<sub>`AC.dist_reindex` — AC/System/Equiv.lean:188</sub>
 
 ### Equality of systems
 
@@ -432,7 +432,7 @@ def Converter.Equiv (α β : Converter P Q) : Prop :=
     (D : Converter (Q ⊕ᵢ X) Interface.verdict),
     obs ((W.comp (α.parL X)).comp D) = obs ((W.comp (β.parL X)).comp D)
 ```
-<sub>`AC.Converter.Equiv` — AC/System/Defs.lean:309</sub>
+<sub>`AC.Converter.Equiv` — AC/System/Defs.lean:302</sub>
 
 **Every simulation gives contextual equivalence.** The core's one proof principle.
 
@@ -450,7 +450,7 @@ For resources, a side interface adds nothing, so equality *is* indistinguishabil
 theorem resource_equiv_iff {W W' : Converter Interface.empty Q} :
     W ≈ W' ↔ ∀ D : Converter Q Interface.verdict, obs (W.comp D) = obs (W'.comp D) := ⋯
 ```
-<sub>`AC.resource_equiv_iff` — AC/Security/Compose.lean:82</sub>
+<sub>`AC.resource_equiv_iff` — AC/SysQ.lean:179</sub>
 
 ### `Sys(C)` is a symmetric monoidal category
 
@@ -549,7 +549,7 @@ structure SetoidSMC (Obj : Type w) extends SetoidCat.{w, w'} Obj where
   symmetry : ∀ X Y : Obj,
     toSetoidCat.Eqv (comp (braiding X Y).hom (braiding Y X).hom) (id (tensorObj X Y))
 ```
-<sub>`AC.SetoidSMC` — AC/SetoidSMC.lean:87</sub>
+<sub>`AC.SetoidSMC` — AC/SetoidSMC.lean:77</sub>
 
 > **Theorem 3.1.** Interfaces and converters form a setoid-enriched symmetric monoidal category,
 > with tensor `⊕ᵢ`, unit `∅`, whiskerings `▷`/`◁` and relays as structural isomorphisms.
@@ -559,7 +559,7 @@ morphisms are converters, raw; equality is contextual equivalence; the tensor is
 the structural isomorphisms are relays.
 
 ```lean
-def Sys : SetoidSMC (Interface C) where ⋯
+@[reducible] def Sys : SetoidSMC (Interface C) where ⋯
 ```
 <sub>`AC.Sys` — AC/Sys.lean:66</sub>
 
@@ -580,7 +580,7 @@ structure Q (𝒞 : SetoidSMC.{w, w'} Obj) where
 **The quotient of a setoid-enriched SMC is a monoidal category.**
 
 ```lean
-instance : MonoidalCategory (Q 𝒞) where ⋯
+@[reducible] instance : MonoidalCategory (Q 𝒞) where ⋯
 ```
 <sub>`AC.SetoidSMC.Q.instMonoidalCategory` — AC/Quotient.lean:125</sub>
 
@@ -596,7 +596,17 @@ instance : SymmetricCategory (Q 𝒞) where ⋯
 ```lean
 abbrev SysQ := (Sys C).Q
 ```
-<sub>`AC.SysQ` — AC/Security/Defs.lean:171</sub>
+<sub>`AC.SysQ` — AC/SysQ.lean:49</sub>
+
+Every equation between systems from here on is proved in `SysQ C`: both sides are sent to the
+quotient (`Converter.q`), where stacking is composition, `‖` is the tensor, relays are the structural
+isomorphisms, and Mathlib's monoidal lemmas do the bookkeeping. Distances only see classes:
+
+```lean
+theorem dist_q {D : Converter P Interface.verdict} {W₁ W₂ V₁ V₂ : Converter Interface.empty P}
+    (h₁ : W₁.q = V₁.q) (h₂ : W₂.q = V₂.q) : dist D W₁ W₂ = dist D V₁ V₂ := ⋯
+```
+<sub>`AC.dist_q` — AC/SysQ.lean:149</sub>
 
 `SysQ C` is **observational**: it has a verdict object, and probabilities of acceptance.
 
@@ -634,7 +644,7 @@ class Separated (𝒞 : Type u) [Category.{v} 𝒞] [MonoidalCategory 𝒞] [Obs
 ```lean
 instance : Observational.Separated (SysQ C) where ⋯
 ```
-<sub>`AC.instSeparatedSysQ` — AC/Security/Categorical.lean:50</sub>
+<sub>`AC.instSeparatedSysQ` — AC/Security/Categorical.lean:37</sub>
 
 ---
 
@@ -800,7 +810,7 @@ with blocking turns security into availability.
 theorem Cell.block {F G : X ⟶ Y} (c : F ⟶ G) {B : 𝒞} (βF : F.M ⟶ B) (βG : G.M ⟶ B)
     (h : c.r ≫ βG = βF) : F.f ≫ Y.as ◁ βF = G.f ≫ Y.as ◁ βG := ⋯
 ```
-<sub>`AC.CoPara.Cell.block` — AC/CoPara.lean:66</sub>
+<sub>`AC.CoPara.Cell.block` — AC/CoPara.lean:63</sub>
 
 **ε-2-cells.** In an observational category, a 2-cell can hold up to an error that depends on the
 distinguisher:
@@ -820,7 +830,7 @@ Every 2-cell is an ε-2-cell, with no error.
 ```lean
 theorem Cell.approx {F G : of (S := S) (𝟙_ 𝒞) ⟶ of H} (c : F ⟶ G) : ApproxCell F G c.r (fun _ => 0) := ⋯
 ```
-<sub>`AC.CoPara.Cell.approx` — AC/CoPara.lean:81</sub>
+<sub>`AC.CoPara.Cell.approx` — AC/CoPara.lean:78</sub>
 
 **An ε-2-cell with no error is a 2-cell**, when distinguishers separate states.
 
@@ -828,7 +838,7 @@ theorem Cell.approx {F G : of (S := S) (𝟙_ 𝒞) ⟶ of H} (c : F ⟶ G) : Ap
 def ApproxCell.cell [Separated 𝒞] {F G : of (S := S) (𝟙_ 𝒞) ⟶ of H} {r : F.M ⟶ G.M}
     (h : ApproxCell F G r (fun _ => 0)) : F ⟶ G := ⋯
 ```
-<sub>`AC.CoPara.ApproxCell.cell` — AC/CoPara.lean:85</sub>
+<sub>`AC.CoPara.ApproxCell.cell` — AC/CoPara.lean:82</sub>
 
 ---
 
@@ -846,10 +856,26 @@ def ApproxCell.cell [Separated 𝒞] {F G : of (S := S) (𝟙_ 𝒞) ⟶ of H} {
 | `σ : EF ⟶ ER` | morphism of `Sys(C)` | the simulator |
 | `Z` | interface | "nobody attacks" |
 | `βR : ER ⟶ Z`, `βF : EF ⟶ Z` | morphisms of `Sys(C)` | blocking converters, part of the specification |
-| `ε : (distinguishers) → ℝ` | function | the error, as a function of the distinguisher |
+| `𝒟 : Set (Distinguisher _)` | set | the distinguishers the claim is made against |
+| `ε : Err _` | function | the error, as a function of the distinguisher |
 
 Errors are functions of the distinguisher rather than numbers. A computational step's error is
 the advantage of an explicit reduction built from `D`.
+
+A **distinguisher** on `P`: a converter into the verdict interface.
+
+```lean
+abbrev Distinguisher := Converter P Interface.verdict
+```
+<sub>`AC.Distinguisher` — AC/Security/Defs.lean:62</sub>
+
+An **error**: a bound for each distinguisher (D-20). A computational step's error is the
+advantage of an explicit reduction built from the distinguisher.
+
+```lean
+abbrev Err := Distinguisher P → ℝ
+```
+<sub>`AC.Err` — AC/Security/Defs.lean:65</sub>
 
 A resource with honest interface `H` and adversarial interface `E`, as a 1-cell `∅ ⟶ H` of
 `coPara_S(SysQ C)` with coparameter `E`.
@@ -858,46 +884,59 @@ A resource with honest interface `H` and adversarial interface `E`, as a 1-cell 
 def Resource.bar {H E : Interface C} (R : Converter Interface.empty (H ⊕ᵢ E)) :
     (CoPara.unit : CoPara S) ⟶ CoPara.of H.q := ⟨E.q, R.q⟩
 ```
-<sub>`AC.Resource.bar` — AC/Security/Defs.lean:190</sub>
+<sub>`AC.Resource.bar` — AC/Security/Defs.lean:151</sub>
 
 ### Definitions
 
-These are stated on raw converters, in the form proofs use.
+These are stated on raw converters, against a class of distinguishers (§6). Against all of them,
+a construction is `Constructs`.
 
-**Security** (Def 5.1): the simulator `σ` makes the ideal world `F ; (HF ◁ σ)` and the real world
-`R ; (π ▷ ER)` `ε(D)`-close for every distinguisher `D`.
+**Security** (Def 5.1) against the class `𝒟`: the simulator `σ` makes the ideal world
+`F ; (HF ◁ σ)` and the real world `R ; (π ▷ ER)` `ε(D)`-close for every distinguisher `D ∈ 𝒟`.
 
 ```lean
-def Secure (R : Converter Interface.empty (HR ⊕ᵢ ER)) (π : Converter HR HF)
-    (F : Converter Interface.empty (HF ⊕ᵢ EF)) (σ : Converter EF ER)
-    (ε : Converter (HF ⊕ᵢ ER) Interface.verdict → ℝ) : Prop :=
-  ∀ D, dist D (F.comp (Converter.parR HF σ)) (R.comp (π.parL ER)) ≤ ε D
+def Secure (𝒟 : Set (Distinguisher (HF ⊕ᵢ ER))) (R : Converter Interface.empty (HR ⊕ᵢ ER))
+    (π : Converter HR HF) (F : Converter Interface.empty (HF ⊕ᵢ EF)) (σ : Converter EF ER)
+    (ε : Err (HF ⊕ᵢ ER)) : Prop :=
+  ∀ D ∈ 𝒟, dist D (F.comp (Converter.parR HF σ)) (R.comp (π.parL ER)) ≤ ε D
 ```
-<sub>`AC.Secure` — AC/Security/Defs.lean:86</sub>
+<sub>`AC.Secure` — AC/Security/Defs.lean:73</sub>
 
-**Availability** (Def 5.2): with nobody attacking — the adversarial ports of both worlds blocked
-into `Z` — the real and the ideal world are ε-close.
+**Availability** (Def 5.2) against the class `𝒟`: with nobody attacking — the adversarial ports
+of both worlds blocked into `Z` — the real and the ideal world are ε-close.
 
 ```lean
-def Available (R : Converter Interface.empty (HR ⊕ᵢ ER)) (π : Converter HR HF)
+def Available (𝒟 : Set (Distinguisher (HF ⊕ᵢ Z))) (R : Converter Interface.empty (HR ⊕ᵢ ER))
+    (π : Converter HR HF) (F : Converter Interface.empty (HF ⊕ᵢ EF)) (βR : Converter ER Z)
+    (βF : Converter EF Z) (ε : Err (HF ⊕ᵢ Z)) : Prop :=
+  ∀ D ∈ 𝒟, dist D ((R.comp (π.parL ER)).comp (Converter.parR HF βR)) (F.comp (Converter.parR HF βF)) ≤
+    ε D
+```
+<sub>`AC.Available` — AC/Security/Defs.lean:80</sub>
+
+**Construction** (Def 5.3) against classes of distinguishers: `π` constructs `F` from `R`, with
+simulator `σ` and blocking converters `βR`, `βF`, available against `𝒟a` within `εa` and secure
+against `𝒟s` within `εs`.
+
+```lean
+structure ConstructsAgainst (𝒟a : Set (Distinguisher (HF ⊕ᵢ Z))) (𝒟s : Set (Distinguisher (HF ⊕ᵢ ER)))
+    (R : Converter Interface.empty (HR ⊕ᵢ ER)) (π : Converter HR HF)
     (F : Converter Interface.empty (HF ⊕ᵢ EF)) (βR : Converter ER Z) (βF : Converter EF Z)
-    (ε : Converter (HF ⊕ᵢ Z) Interface.verdict → ℝ) : Prop :=
-  ∀ D, dist D ((R.comp (π.parL ER)).comp (Converter.parR HF βR)) (F.comp (Converter.parR HF βF)) ≤ ε D
+    (σ : Converter EF ER) (εa : Err (HF ⊕ᵢ Z)) (εs : Err (HF ⊕ᵢ ER)) : Prop where
+  availability : Available 𝒟a R π F βR βF εa
+  security : Secure 𝒟s R π F σ εs
 ```
-<sub>`AC.Available` — AC/Security/Defs.lean:93</sub>
+<sub>`AC.ConstructsAgainst` — AC/Security/Defs.lean:88</sub>
 
-**Construction** (Def 5.3): `π` constructs `F` from `R`, with simulator `σ` and blocking
-converters `βR`, `βF`, within errors `εa` (availability) and `εs` (security).
+**Construction** against every distinguisher.
 
 ```lean
-structure Constructs (R : Converter Interface.empty (HR ⊕ᵢ ER)) (π : Converter HR HF)
+abbrev Constructs (R : Converter Interface.empty (HR ⊕ᵢ ER)) (π : Converter HR HF)
     (F : Converter Interface.empty (HF ⊕ᵢ EF)) (βR : Converter ER Z) (βF : Converter EF Z)
-    (σ : Converter EF ER) (εa : Converter (HF ⊕ᵢ Z) Interface.verdict → ℝ)
-    (εs : Converter (HF ⊕ᵢ ER) Interface.verdict → ℝ) : Prop where
-  availability : Available R π F βR βF εa
-  security : Secure R π F σ εs
+    (σ : Converter EF ER) (εa : Err (HF ⊕ᵢ Z)) (εs : Err (HF ⊕ᵢ ER)) : Prop :=
+  ConstructsAgainst Set.univ Set.univ R π F βR βF σ εa εs
 ```
-<sub>`AC.Constructs` — AC/Security/Defs.lean:100</sub>
+<sub>`AC.Constructs` — AC/Security/Defs.lean:98</sub>
 
 ### What they mean
 
@@ -911,10 +950,10 @@ from the ideal world `F̄` to the real world `R̄` acted on by `π`.
 theorem secure_iff_approxCell {R : Converter Interface.empty (HR ⊕ᵢ ER)} {π : Converter HR HF}
     {F : Converter Interface.empty (HF ⊕ᵢ EF)} {σ : Converter EF ER} (hσ : S σ.q)
     {ε : ((HF ⊕ᵢ ER).q ⟶ Observational.V) → ℝ} :
-    Secure R π F σ (fun D => ε D.q) ↔
+    Secure Set.univ R π F σ (fun D => ε D.q) ↔
       CoPara.ApproxCell (Resource.bar (S := S) F) ((Resource.bar R).postcomp π.q) σ.q ε := ⋯
 ```
-<sub>`AC.secure_iff_approxCell` — AC/Security/Categorical.lean:63</sub>
+<sub>`AC.secure_iff_approxCell` — AC/Security/Categorical.lean:50</sub>
 
 > **Theorem 5.2 (perfect security is a 2-cell).** There is a perfectly secure admissible simulator
 > iff there is a 2-cell `F̄ ⟶ R̄ ≫ π̂` in `coPara_S(SysQ C)`. Here `R̄ ≫ π̂` is the composite of
@@ -926,10 +965,10 @@ theorem secure_iff_approxCell {R : Converter Interface.empty (HR ⊕ᵢ ER)} {π
 ```lean
 noncomputable def Secure.cell {R : Converter Interface.empty (HR ⊕ᵢ ER)} {π : Converter HR HF}
     {F : Converter Interface.empty (HF ⊕ᵢ EF)} {σ : Converter EF ER} (hσ : S σ.q)
-    (h : Secure R π F σ (fun _ => 0)) :
+    (h : Secure Set.univ R π F σ (fun _ => 0)) :
     Resource.bar (S := S) F ⟶ Resource.bar R ≫ CoPara.ofHom π.q := ⋯
 ```
-<sub>`AC.Secure.cell` — AC/Security/Categorical.lean:74</sub>
+<sub>`AC.Secure.cell` — AC/Security/Categorical.lean:61</sub>
 
 **Perfect security is exactly a 2-cell**: there is a perfectly secure admissible simulator iff
 there is a 2-cell from the ideal world to the real world in `coPara_S(SysQ C)`.
@@ -937,10 +976,10 @@ there is a 2-cell from the ideal world to the real world in `coPara_S(SysQ C)`.
 ```lean
 theorem perfectlySecure_iff_cell {R : Converter Interface.empty (HR ⊕ᵢ ER)} {π : Converter HR HF}
     {F : Converter Interface.empty (HF ⊕ᵢ EF)} :
-    (∃ σ : Converter EF ER, S σ.q ∧ Secure R π F σ (fun _ => 0)) ↔
+    (∃ σ : Converter EF ER, S σ.q ∧ Secure Set.univ R π F σ (fun _ => 0)) ↔
       Nonempty (Resource.bar (S := S) F ⟶ Resource.bar R ≫ CoPara.ofHom π.q) := ⋯
 ```
-<sub>`AC.perfectlySecure_iff_cell` — AC/Security/Categorical.lean:83</sub>
+<sub>`AC.perfectlySecure_iff_cell` — AC/Security/Categorical.lean:70</sub>
 
 > **Theorem 5.3 (availability).** Availability says the identity of `Z` is an ε-2-cell from the
 > blocked ideal world to the blocked real world.
@@ -952,11 +991,11 @@ identity of `Z` is an ε-2-cell from the blocked ideal world to the blocked real
 theorem available_iff_approxCell {R : Converter Interface.empty (HR ⊕ᵢ ER)} {π : Converter HR HF}
     {F : Converter Interface.empty (HF ⊕ᵢ EF)} {βR : Converter ER Z} {βF : Converter EF Z}
     {ε : ((HF ⊕ᵢ Z).q ⟶ Observational.V) → ℝ} :
-    Available R π F βR βF (fun D => ε D.q) ↔
+    Available Set.univ R π F βR βF (fun D => ε D.q) ↔
       CoPara.ApproxCell ((Resource.bar (S := S) F).reparam βF.q)
         (((Resource.bar R).postcomp π.q).reparam βR.q) (𝟙 _) ε := ⋯
 ```
-<sub>`AC.available_iff_approxCell` — AC/Security/Categorical.lean:96</sub>
+<sub>`AC.available_iff_approxCell` — AC/Security/Categorical.lean:83</sub>
 
 > **Theorem 5.4 (availability from security).** A simulator that commutes with blocking up to `δ`
 > turns security into availability. When it commutes exactly, availability is free.
@@ -966,26 +1005,22 @@ that commutes with blocking up to `δ` — `F ; (HF ◁ (σ ; βR))` is `δ`-clo
 turns security into availability: blocking is invariant under (ε-)2-cells.
 
 ```lean
-theorem Secure.available {R : Converter Interface.empty (HR ⊕ᵢ ER)} {π : Converter HR HF}
-    {F : Converter Interface.empty (HF ⊕ᵢ EF)} {σ : Converter EF ER}
-    {εs : Converter (HF ⊕ᵢ ER) Interface.verdict → ℝ} (h : Secure R π F σ εs)
-    {βR : Converter ER Z} {βF : Converter EF Z} {δ : Converter (HF ⊕ᵢ Z) Interface.verdict → ℝ}
-    (hβ : ∀ D, dist D (F.comp (Converter.parR HF (σ.comp βR))) (F.comp (Converter.parR HF βF)) ≤ δ D) :
-    Available R π F βR βF (fun D => εs ((Converter.parR HF βR).comp D) + δ D) := ⋯
+theorem Secure.available (h : Secure 𝒟s R π F σ εs) {δ : Err (HF ⊕ᵢ Z)}
+    (hβ : ∀ D ∈ 𝒟a, dist D (F.comp (Converter.parR HF (σ.comp βR))) (F.comp (Converter.parR HF βF)) ≤ δ D)
+    (hD : ∀ D ∈ 𝒟a, (Converter.parR HF βR).comp D ∈ 𝒟s := by simp) :
+    Available 𝒟a R π F βR βF (fun D => εs ((Converter.parR HF βR).comp D) + δ D) := ⋯
 ```
-<sub>`AC.Secure.available` — AC/Security/Compose.lean:139</sub>
+<sub>`AC.Secure.available` — AC/Security/Compose.lean:152</sub>
 
 **Perfectly blocking-natural simulators give availability for free**: if `σ ; βR ≈ βF`, security
 implies availability, with the security error at the blocked distinguisher.
 
 ```lean
-theorem Secure.available_of_equiv {R : Converter Interface.empty (HR ⊕ᵢ ER)} {π : Converter HR HF}
-    {F : Converter Interface.empty (HF ⊕ᵢ EF)} {σ : Converter EF ER}
-    {εs : Converter (HF ⊕ᵢ ER) Interface.verdict → ℝ} (h : Secure R π F σ εs)
-    {βR : Converter ER Z} {βF : Converter EF Z} (hβ : σ.comp βR ≈ βF) :
-    Constructs R π F βR βF σ (fun D => εs ((Converter.parR HF βR).comp D)) εs where ⋯
+theorem Secure.available_of_equiv (h : Secure 𝒟s R π F σ εs) (hβ : σ.comp βR ≈ βF)
+    (hD : ∀ D ∈ 𝒟a, (Converter.parR HF βR).comp D ∈ 𝒟s := by simp) :
+    ConstructsAgainst 𝒟a 𝒟s R π F βR βF σ (fun D => εs ((Converter.parR HF βR).comp D)) εs where ⋯
 ```
-<sub>`AC.Secure.available_of_equiv` — AC/Security/Compose.lean:160</sub>
+<sub>`AC.Secure.available_of_equiv` — AC/Security/Compose.lean:163</sub>
 
 Constructions see the protocol and the simulator only up to `≈`:
 
@@ -993,14 +1028,10 @@ Constructions see the protocol and the simulator only up to `≈`:
 to `≈`.
 
 ```lean
-theorem Constructs.of_equiv {R : Converter Interface.empty (HR ⊕ᵢ ER)} {π π' : Converter HR HF}
-    {F : Converter Interface.empty (HF ⊕ᵢ EF)} {βR : Converter ER Z} {βF : Converter EF Z}
-    {σ σ' : Converter EF ER} {εa : Converter (HF ⊕ᵢ Z) Interface.verdict → ℝ}
-    {εs : Converter (HF ⊕ᵢ ER) Interface.verdict → ℝ}
-    (h : Constructs R π F βR βF σ εa εs) (hπ : π ≈ π') (hσ : σ ≈ σ') :
-    Constructs R π' F βR βF σ' εa εs where ⋯
+theorem ConstructsAgainst.of_equiv (h : ConstructsAgainst 𝒟a 𝒟s R π F βR βF σ εa εs) (hπ : π ≈ π')
+    (hσ : σ ≈ σ') : ConstructsAgainst 𝒟a 𝒟s R π' F βR βF σ' εa εs where ⋯
 ```
-<sub>`AC.Constructs.of_equiv` — AC/Security/Compose.lean:122</sub>
+<sub>`AC.ConstructsAgainst.of_equiv` — AC/Security/Compose.lean:143</sub>
 
 ### Composition
 
@@ -1011,32 +1042,31 @@ theorem Constructs.of_equiv {R : Converter Interface.empty (HR ⊕ᵢ ER)} {π �
 Doing nothing constructs a resource from itself, at no cost.
 
 ```lean
-theorem Constructs.refl (R : Converter Interface.empty (HR ⊕ᵢ ER)) (β : Converter ER Z) :
-    Constructs R (Converter.id HR) R β β (Converter.id ER) (fun _ => 0) (fun _ => 0) where ⋯
+theorem ConstructsAgainst.refl (𝒟a : Set (Distinguisher (HR ⊕ᵢ Z)))
+    (𝒟s : Set (Distinguisher (HR ⊕ᵢ ER))) (R : Converter Interface.empty (HR ⊕ᵢ ER))
+    (β : Converter ER Z) :
+    ConstructsAgainst 𝒟a 𝒟s R (Converter.id HR) R β β (Converter.id ER) (fun _ => 0) (fun _ => 0) where ⋯
 ```
-<sub>`AC.Constructs.refl` — AC/Security/Compose.lean:176</sub>
+<sub>`AC.ConstructsAgainst.refl` — AC/Security/Compose.lean:177</sub>
 
 **`seq`: constructions compose, and the errors add — each at an absorbed distinguisher.**
 
 From `R --π--> T` with simulator `σ` and `T --ρ--> U` with simulator `τ`, the stacked protocol
 `π ; ρ` constructs `U` from `R`, with the composite simulator `τ ; σ` derived, not written: the
 *second* step's simulator runs first. In coPara this is whiskering the first ε-2-cell by `ρ` and
-composing it vertically with the second.
+composing it vertically with the second. The classes must be carried, by these absorptions, into
+the classes of the steps.
 
 ```lean
-theorem Constructs.seq {R : Converter Interface.empty (HR ⊕ᵢ ER)}
-    {T : Converter Interface.empty (HT ⊕ᵢ ET)} {U : Converter Interface.empty (HU ⊕ᵢ EU)}
-    {π : Converter HR HT} {ρ : Converter HT HU}
-    {βR : Converter ER Z} {βT : Converter ET Z} {βU : Converter EU Z}
-    {σ : Converter ET ER} {τ : Converter EU ET}
-    {ε₁a : Converter (HT ⊕ᵢ Z) Interface.verdict → ℝ} {ε₁s : Converter (HT ⊕ᵢ ER) Interface.verdict → ℝ}
-    {ε₂a : Converter (HU ⊕ᵢ Z) Interface.verdict → ℝ} {ε₂s : Converter (HU ⊕ᵢ ET) Interface.verdict → ℝ}
-    (h₁ : Constructs R π T βR βT σ ε₁a ε₁s) (h₂ : Constructs T ρ U βT βU τ ε₂a ε₂s) :
-    Constructs R (π.comp ρ) U βR βU (τ.comp σ)
+theorem ConstructsAgainst.seq (h₁ : ConstructsAgainst 𝒟₁a 𝒟₁s R π T βR βT σ ε₁a ε₁s)
+    (h₂ : ConstructsAgainst 𝒟₂a 𝒟₂s T ρ U βT βU τ ε₂a ε₂s)
+    (ca : ∀ D ∈ 𝒟a, (ρ.parL Z).comp D ∈ 𝒟₁a ∧ D ∈ 𝒟₂a := by simp)
+    (cs : ∀ D ∈ 𝒟s, (ρ.parL ER).comp D ∈ 𝒟₁s ∧ (Converter.parR HU σ).comp D ∈ 𝒟₂s := by simp) :
+    ConstructsAgainst 𝒟a 𝒟s R (π.comp ρ) U βR βU (τ.comp σ)
       (fun D => ε₁a ((ρ.parL Z).comp D) + ε₂a D)
       (fun D => ε₁s ((ρ.parL ER).comp D) + ε₂s ((Converter.parR HU σ).comp D)) where ⋯
 ```
-<sub>`AC.Constructs.seq` — AC/Security/Compose.lean:191</sub>
+<sub>`AC.ConstructsAgainst.seq` — AC/Security/Compose.lean:196</sub>
 
 Two resources side by side form a pair, with honest ports grouped with honest ports and
 adversarial with adversarial: the tensor of coPara 1-cells.
@@ -1051,47 +1081,47 @@ def Converter.pair (X : Converter Interface.empty (H ⊕ᵢ E))
   (((Converter.relay (Relabel.leftUnitorInv Interface.empty)).comp (X.parL Interface.empty)).comp
     (Converter.parR (H ⊕ᵢ E) X')).comp (Converter.relay (Relabel.mid H E H' E'))
 ```
-<sub>`AC.Converter.pair` — AC/Security/Defs.lean:61</sub>
+<sub>`AC.Converter.pair` — AC/Security/Defs.lean:35</sub>
 
 **`par`: constructions side by side.** Each step's error is evaluated at the distinguisher with
 the *other component's world at that point of the hybrid* absorbed: the right component is swapped
 first, while the left is in its ideal world; then the left, while the right is in its real world.
+Each component's class must contain the composite's distinguishers with that world absorbed.
 
 ```lean
-theorem Constructs.par {X : Converter Interface.empty (HX ⊕ᵢ EX)}
-    {Y : Converter Interface.empty (HY ⊕ᵢ EY)} {X' : Converter Interface.empty (HX' ⊕ᵢ EX')}
-    {Y' : Converter Interface.empty (HY' ⊕ᵢ EY')} {π : Converter HX HY} {π' : Converter HX' HY'}
-    {βX : Converter EX Z} {βY : Converter EY Z} {βX' : Converter EX' Z'} {βY' : Converter EY' Z'}
-    {σ : Converter EY EX} {σ' : Converter EY' EX'}
-    {ε₁a : Converter (HY ⊕ᵢ Z) Interface.verdict → ℝ} {ε₁s : Converter (HY ⊕ᵢ EX) Interface.verdict → ℝ}
-    {ε₂a : Converter (HY' ⊕ᵢ Z') Interface.verdict → ℝ}
-    {ε₂s : Converter (HY' ⊕ᵢ EX') Interface.verdict → ℝ}
-    (h₁ : Constructs X π Y βX βY σ ε₁a ε₁s) (h₂ : Constructs X' π' Y' βX' βY' σ' ε₂a ε₂s) :
-    Constructs (X.pair X') (π.par π') (Y.pair Y') (βX.par βX') (βY.par βY') (σ.par σ')
+theorem ConstructsAgainst.par (h₁ : ConstructsAgainst 𝒟₁a 𝒟₁s X π Y βX βY σ ε₁a ε₁s)
+    (h₂ : ConstructsAgainst 𝒟₂a 𝒟₂s X' π' Y' βX' βY' σ' ε₂a ε₂s)
+    (ca : ∀ D ∈ 𝒟a,
+      (((X'.comp (π'.parL EX')).comp (Converter.parR HY' βX')).absorbR HY Z).comp D ∈ 𝒟₁a ∧
+      ((Y.comp (Converter.parR HY βY)).absorbL HY' Z').comp D ∈ 𝒟₂a := by simp)
+    (cs : ∀ D ∈ 𝒟s, ((X'.comp (π'.parL EX')).absorbR HY EX).comp D ∈ 𝒟₁s ∧
+      ((Y.comp (Converter.parR HY σ)).absorbL HY' EX').comp D ∈ 𝒟₂s := by simp) :
+    ConstructsAgainst 𝒟a 𝒟s (X.pair X') (π.par π') (Y.pair Y') (βX.par βX') (βY.par βY') (σ.par σ')
       (fun D => ε₁a ((((X'.comp (π'.parL EX')).comp (Converter.parR HY' βX')).absorbR HY Z).comp D) +
         ε₂a (((Y.comp (Converter.parR HY βY)).absorbL HY' Z').comp D))
       (fun D => ε₁s (((X'.comp (π'.parL EX')).absorbR HY EX).comp D) +
         ε₂s (((Y.comp (Converter.parR HY σ)).absorbL HY' EX').comp D)) where ⋯
 ```
-<sub>`AC.Constructs.par` — AC/Security/Compose.lean:303</sub>
+<sub>`AC.ConstructsAgainst.par` — AC/Security/Compose.lean:235</sub>
 
 **`frame`: a construction stays valid beside an untouched resource `W`.** The error is the
 step's own, at the distinguisher with `W` absorbed.
 
 ```lean
-theorem Constructs.frame {X : Converter Interface.empty (HX ⊕ᵢ EX)}
-    {Y : Converter Interface.empty (HY ⊕ᵢ EY)} {π : Converter HX HY}
-    {βX : Converter EX Z} {βY : Converter EY Z} {σ : Converter EY EX}
-    {εa : Converter (HY ⊕ᵢ Z) Interface.verdict → ℝ} {εs : Converter (HY ⊕ᵢ EX) Interface.verdict → ℝ}
-    (h : Constructs X π Y βX βY σ εa εs) (W : Converter Interface.empty (H' ⊕ᵢ E'))
-    (βW : Converter E' Z') :
-    Constructs (X.pair W) (π.par (Converter.id H')) (Y.pair W) (βX.par βW) (βY.par βW)
+theorem ConstructsAgainst.frame (h : ConstructsAgainst 𝒟₁a 𝒟₁s X π Y βX βY σ ε₁a ε₁s)
+    (W : Converter Interface.empty (H' ⊕ᵢ E')) (βW : Converter E' Z')
+    {𝒟a : Set (Distinguisher ((HY ⊕ᵢ H') ⊕ᵢ (Z ⊕ᵢ Z')))}
+    {𝒟s : Set (Distinguisher ((HY ⊕ᵢ H') ⊕ᵢ (EX ⊕ᵢ E')))}
+    (ca : ∀ D ∈ 𝒟a, (((W.comp ((Converter.id H').parL E')).comp
+      (Converter.parR H' βW)).absorbR HY Z).comp D ∈ 𝒟₁a := by simp)
+    (cs : ∀ D ∈ 𝒟s, ((W.comp ((Converter.id H').parL E')).absorbR HY EX).comp D ∈ 𝒟₁s := by simp) :
+    ConstructsAgainst 𝒟a 𝒟s (X.pair W) (π.par (Converter.id H')) (Y.pair W) (βX.par βW) (βY.par βW)
       (σ.par (Converter.id E'))
-      (fun D => εa ((((W.comp ((Converter.id H').parL E')).comp
+      (fun D => ε₁a ((((W.comp ((Converter.id H').parL E')).comp
         (Converter.parR H' βW)).absorbR HY Z).comp D))
-      (fun D => εs (((W.comp ((Converter.id H').parL E')).absorbR HY EX).comp D)) := ⋯
+      (fun D => ε₁s (((W.comp ((Converter.id H').parL E')).absorbR HY EX).comp D)) := ⋯
 ```
-<sub>`AC.Constructs.frame` — AC/Security/Compose.lean:338</sub>
+<sub>`AC.ConstructsAgainst.frame` — AC/Security/Compose.lean:266</sub>
 
 Admissible simulators are closed under what `seq` and `par` do to them:
 
@@ -1101,7 +1131,7 @@ Admissible simulators are closed under what `seq` and `par` do to them:
 theorem Admissible.q_comp {A B D : Interface C} {τ : Converter A B} {σ : Converter B D}
     (hτ : S τ.q) (hσ : S σ.q) : S (τ.comp σ).q := ⋯
 ```
-<sub>`AC.Admissible.q_comp` — AC/Security/Categorical.lean:114</sub>
+<sub>`AC.Admissible.q_comp` — AC/Security/Categorical.lean:101</sub>
 
 `par` pairs simulators: if `σ` and `σ'` are admissible, so is `σ ‖ σ'`.
 
@@ -1109,119 +1139,30 @@ theorem Admissible.q_comp {A B D : Interface C} {τ : Converter A B} {σ : Conve
 theorem Admissible.q_par {A B A' B' : Interface C} {σ : Converter A B} {σ' : Converter A' B'}
     (hσ : S σ.q) (hσ' : S σ'.q) : S (σ.par σ').q := ⋯
 ```
-<sub>`AC.Admissible.q_par` — AC/Security/Categorical.lean:118</sub>
+<sub>`AC.Admissible.q_par` — AC/Security/Categorical.lean:105</sub>
 
 ---
 
 ## §6 Restricted distinguishers
 
-Security against a class `𝒟` of distinguishers needs no new definition: it is the error that is
-`ε` on `𝒟` and `1` outside it.
+Security against a class `𝒟` of distinguishers is part of every definition of §5: `Secure`,
+`Available` and `ConstructsAgainst` take the class as their first argument, and `Constructs` is the
+class of all distinguishers. Fewer distinguishers and looser errors weaken a construction:
 
-The error `ε` on the class `𝒟`, and the trivial error `1` outside it.
-
-```lean
-noncomputable def restrictErr (𝒟 : Converter P Interface.verdict → Prop)
-    (ε : Converter P Interface.verdict → ℝ) : Converter P Interface.verdict → ℝ :=
-  fun D => if 𝒟 D then ε D else 1
-```
-<sub>`AC.restrictErr` — AC/Security/Defs.lean:116</sub>
-
-**Construction against classes of distinguishers**: availability against `𝒟a`, security
-against `𝒟s`.
+**Fewer distinguishers, looser errors.**
 
 ```lean
-def ConstructsAgainst (𝒟a : Converter (HF ⊕ᵢ Z) Interface.verdict → Prop)
-    (𝒟s : Converter (HF ⊕ᵢ ER) Interface.verdict → Prop)
-    (R : Converter Interface.empty (HR ⊕ᵢ ER)) (π : Converter HR HF)
-    (F : Converter Interface.empty (HF ⊕ᵢ EF)) (βR : Converter ER Z) (βF : Converter EF Z)
-    (σ : Converter EF ER) (εa : Converter (HF ⊕ᵢ Z) Interface.verdict → ℝ)
-    (εs : Converter (HF ⊕ᵢ ER) Interface.verdict → ℝ) : Prop :=
-  Constructs R π F βR βF σ (restrictErr 𝒟a εa) (restrictErr 𝒟s εs)
+theorem ConstructsAgainst.mono (h : ConstructsAgainst 𝒟a 𝒟s R π F βR βF σ εa εs)
+    (ha : 𝒟a' ⊆ 𝒟a) (hs : 𝒟s' ⊆ 𝒟s) (hεa : ∀ D ∈ 𝒟a', εa D ≤ εa' D)
+    (hεs : ∀ D ∈ 𝒟s', εs D ≤ εs' D) : ConstructsAgainst 𝒟a' 𝒟s' R π F βR βF σ εa' εs' where ⋯
 ```
-<sub>`AC.ConstructsAgainst` — AC/Security/Defs.lean:123</sub>
-
-Unfolded: the bounds hold for the distinguishers of the classes.
-
-```lean
-theorem constructsAgainst_iff {𝒟a : Converter (HF ⊕ᵢ Z) Interface.verdict → Prop}
-    {𝒟s : Converter (HF ⊕ᵢ ER) Interface.verdict → Prop}
-    {R : Converter Interface.empty (HR ⊕ᵢ ER)} {π : Converter HR HF}
-    {F : Converter Interface.empty (HF ⊕ᵢ EF)} {βR : Converter ER Z} {βF : Converter EF Z}
-    {σ : Converter EF ER} {εa : Converter (HF ⊕ᵢ Z) Interface.verdict → ℝ}
-    {εs : Converter (HF ⊕ᵢ ER) Interface.verdict → ℝ} :
-    ConstructsAgainst 𝒟a 𝒟s R π F βR βF σ εa εs ↔
-      (∀ D, 𝒟a D → dist D ((R.comp (π.parL ER)).comp (Converter.parR HF βR))
-        (F.comp (Converter.parR HF βF)) ≤ εa D) ∧
-      (∀ D, 𝒟s D → dist D (F.comp (Converter.parR HF σ)) (R.comp (π.parL ER)) ≤ εs D) := ⋯
-```
-<sub>`AC.constructsAgainst_iff` — AC/Security/Classes.lean:40</sub>
+<sub>`AC.ConstructsAgainst.mono` — AC/Security/Compose.lean:136</sub>
 
 The core never says what "efficient" means. A composition theorem against classes holds whenever
-the classes are closed under the absorptions its proof performs. These closure hypotheses are
-where a complexity notion enters, and an instance package discharges them for its own notion of
-efficiency.
-
-**`seq` against classes**: the classes of the composite must be carried, by the absorptions of
-the proof of `seq`, into the classes of the steps.
-
-```lean
-theorem ConstructsAgainst.seq {R : Converter Interface.empty (HR ⊕ᵢ ER)}
-    {T : Converter Interface.empty (HT ⊕ᵢ ET)} {U : Converter Interface.empty (HU ⊕ᵢ EU)}
-    {π : Converter HR HT} {ρ : Converter HT HU}
-    {βR : Converter ER Z} {βT : Converter ET Z} {βU : Converter EU Z}
-    {σ : Converter ET ER} {τ : Converter EU ET}
-    {𝒟₁a : Converter (HT ⊕ᵢ Z) Interface.verdict → Prop}
-    {𝒟₁s : Converter (HT ⊕ᵢ ER) Interface.verdict → Prop}
-    {𝒟₂a : Converter (HU ⊕ᵢ Z) Interface.verdict → Prop}
-    {𝒟₂s : Converter (HU ⊕ᵢ ET) Interface.verdict → Prop}
-    {𝒟a : Converter (HU ⊕ᵢ Z) Interface.verdict → Prop}
-    {𝒟s : Converter (HU ⊕ᵢ ER) Interface.verdict → Prop}
-    {ε₁a : Converter (HT ⊕ᵢ Z) Interface.verdict → ℝ} {ε₁s : Converter (HT ⊕ᵢ ER) Interface.verdict → ℝ}
-    {ε₂a : Converter (HU ⊕ᵢ Z) Interface.verdict → ℝ} {ε₂s : Converter (HU ⊕ᵢ ET) Interface.verdict → ℝ}
-    (h₁ : ConstructsAgainst 𝒟₁a 𝒟₁s R π T βR βT σ ε₁a ε₁s)
-    (h₂ : ConstructsAgainst 𝒟₂a 𝒟₂s T ρ U βT βU τ ε₂a ε₂s)
-    (ca : ∀ D, 𝒟a D → 𝒟₁a ((ρ.parL Z).comp D) ∧ 𝒟₂a D)
-    (cs : ∀ D, 𝒟s D → 𝒟₁s ((ρ.parL ER).comp D) ∧ 𝒟₂s ((Converter.parR HU σ).comp D)) :
-    ConstructsAgainst 𝒟a 𝒟s R (π.comp ρ) U βR βU (τ.comp σ)
-      (fun D => ε₁a ((ρ.parL Z).comp D) + ε₂a D)
-      (fun D => ε₁s ((ρ.parL ER).comp D) + ε₂s ((Converter.parR HU σ).comp D)) := ⋯
-```
-<sub>`AC.ConstructsAgainst.seq` — AC/Security/Classes.lean:68</sub>
-
-**`par` against classes**: each component's class must contain the distinguishers of the
-composite's class with the other component's world absorbed.
-
-```lean
-theorem ConstructsAgainst.par {X : Converter Interface.empty (HX ⊕ᵢ EX)}
-    {Y : Converter Interface.empty (HY ⊕ᵢ EY)} {X' : Converter Interface.empty (HX' ⊕ᵢ EX')}
-    {Y' : Converter Interface.empty (HY' ⊕ᵢ EY')} {π : Converter HX HY} {π' : Converter HX' HY'}
-    {βX : Converter EX Z} {βY : Converter EY Z} {βX' : Converter EX' Z'} {βY' : Converter EY' Z'}
-    {σ : Converter EY EX} {σ' : Converter EY' EX'}
-    {𝒟₁a : Converter (HY ⊕ᵢ Z) Interface.verdict → Prop}
-    {𝒟₁s : Converter (HY ⊕ᵢ EX) Interface.verdict → Prop}
-    {𝒟₂a : Converter (HY' ⊕ᵢ Z') Interface.verdict → Prop}
-    {𝒟₂s : Converter (HY' ⊕ᵢ EX') Interface.verdict → Prop}
-    {𝒟a : Converter ((HY ⊕ᵢ HY') ⊕ᵢ (Z ⊕ᵢ Z')) Interface.verdict → Prop}
-    {𝒟s : Converter ((HY ⊕ᵢ HY') ⊕ᵢ (EX ⊕ᵢ EX')) Interface.verdict → Prop}
-    {ε₁a : Converter (HY ⊕ᵢ Z) Interface.verdict → ℝ} {ε₁s : Converter (HY ⊕ᵢ EX) Interface.verdict → ℝ}
-    {ε₂a : Converter (HY' ⊕ᵢ Z') Interface.verdict → ℝ}
-    {ε₂s : Converter (HY' ⊕ᵢ EX') Interface.verdict → ℝ}
-    (h₁ : ConstructsAgainst 𝒟₁a 𝒟₁s X π Y βX βY σ ε₁a ε₁s)
-    (h₂ : ConstructsAgainst 𝒟₂a 𝒟₂s X' π' Y' βX' βY' σ' ε₂a ε₂s)
-    (ca : ∀ D, 𝒟a D →
-      𝒟₁a ((((X'.comp (π'.parL EX')).comp (Converter.parR HY' βX')).absorbR HY Z).comp D) ∧
-      𝒟₂a (((Y.comp (Converter.parR HY βY)).absorbL HY' Z').comp D))
-    (cs : ∀ D, 𝒟s D →
-      𝒟₁s (((X'.comp (π'.parL EX')).absorbR HY EX).comp D) ∧
-      𝒟₂s (((Y.comp (Converter.parR HY σ)).absorbL HY' EX').comp D)) :
-    ConstructsAgainst 𝒟a 𝒟s (X.pair X') (π.par π') (Y.pair Y') (βX.par βX') (βY.par βY') (σ.par σ')
-      (fun D => ε₁a ((((X'.comp (π'.parL EX')).comp (Converter.parR HY' βX')).absorbR HY Z).comp D) +
-        ε₂a (((Y.comp (Converter.parR HY βY)).absorbL HY' Z').comp D))
-      (fun D => ε₁s (((X'.comp (π'.parL EX')).absorbR HY EX).comp D) +
-        ε₂s (((Y.comp (Converter.parR HY σ)).absorbL HY' EX').comp D)) := ⋯
-```
-<sub>`AC.ConstructsAgainst.par` — AC/Security/Classes.lean:101</sub>
+the classes are closed under the absorptions its proof performs: the hypotheses `ca` and `cs` of
+`seq` and `par` above. These closure hypotheses are where a complexity notion enters, and an
+instance package discharges them for its own notion of efficiency. Against all distinguishers they
+hold by `simp`, their default proof.
 
 ---
 
@@ -1240,7 +1181,7 @@ inductive Parties where
   | one : Parties
   | both (p q : Parties) : Parties
 ```
-<sub>`AC.Parties` — AC/Security/Defs.lean:137</sub>
+<sub>`AC.Parties` — AC/Security/Defs.lean:108</sub>
 
 The honest interface of a party structure: each party's interface, side by side.
 
@@ -1249,7 +1190,7 @@ def Parties.iface : (p : Parties) → (p.Party → Interface C) → Interface C
   | .one, H => H ()
   | .both p q, H => p.iface (fun i => H (.inl i)) ⊕ᵢ q.iface (fun i => H (.inr i))
 ```
-<sub>`AC.Parties.iface` — AC/Security/Defs.lean:151</sub>
+<sub>`AC.Parties.iface` — AC/Security/Defs.lean:122</sub>
 
 **The converter of a local protocol**: one converter per party, side by side.
 
@@ -1259,7 +1200,7 @@ def Parties.tensor : (p : Parties) → {H H' : p.Party → Interface C} →
   | .one, _, _, π => π ()
   | .both p q, _, _, π => (p.tensor fun i => π (.inl i)).par (q.tensor fun i => π (.inr i))
 ```
-<sub>`AC.Parties.tensor` — AC/Security/Defs.lean:156</sub>
+<sub>`AC.Parties.tensor` — AC/Security/Defs.lean:127</sub>
 
 The tensor is functorial, so local protocols compose party by party:
 
@@ -1270,7 +1211,7 @@ theorem Parties.tensor_id : (p : Parties) → (H : p.Party → Interface C) →
     p.tensor (fun i => Converter.id (H i)) ≈ Converter.id (p.iface H)
   ⋯
 ```
-<sub>`AC.Parties.tensor_id` — AC/Security/Protocol.lean:44</sub>
+<sub>`AC.Parties.tensor_id` — AC/Security/Protocol.lean:40</sub>
 
 **The tensor preserves composition**: stacking two local protocols is stacking party by
 party.
@@ -1281,7 +1222,7 @@ theorem Parties.tensor_comp : (p : Parties) → {H H' H'' : p.Party → Interfac
     p.tensor (fun i => (π i).comp (ρ i)) ≈ (p.tensor π).comp (p.tensor ρ)
   ⋯
 ```
-<sub>`AC.Parties.tensor_comp` — AC/Security/Protocol.lean:52</sub>
+<sub>`AC.Parties.tensor_comp` — AC/Security/Protocol.lean:48</sub>
 
 Parties over disjoint structures run side by side.
 
@@ -1301,18 +1242,15 @@ theorem Constructs.seq_local {R : Converter Interface.empty (p.iface HR ⊕ᵢ E
     {T : Converter Interface.empty (p.iface HT ⊕ᵢ ET)} {U : Converter Interface.empty (p.iface HU ⊕ᵢ EU)}
     {π : ∀ i, Converter (HR i) (HT i)} {ρ : ∀ i, Converter (HT i) (HU i)}
     {βR : Converter ER Z} {βT : Converter ET Z} {βU : Converter EU Z}
-    {σ : Converter ET ER} {τ : Converter EU ET}
-    {ε₁a : Converter (p.iface HT ⊕ᵢ Z) Interface.verdict → ℝ}
-    {ε₁s : Converter (p.iface HT ⊕ᵢ ER) Interface.verdict → ℝ}
-    {ε₂a : Converter (p.iface HU ⊕ᵢ Z) Interface.verdict → ℝ}
-    {ε₂s : Converter (p.iface HU ⊕ᵢ ET) Interface.verdict → ℝ}
+    {σ : Converter ET ER} {τ : Converter EU ET} {ε₁a : Err (p.iface HT ⊕ᵢ Z)}
+    {ε₁s : Err (p.iface HT ⊕ᵢ ER)} {ε₂a : Err (p.iface HU ⊕ᵢ Z)} {ε₂s : Err (p.iface HU ⊕ᵢ ET)}
     (h₁ : Constructs R (p.tensor π) T βR βT σ ε₁a ε₁s)
     (h₂ : Constructs T (p.tensor ρ) U βT βU τ ε₂a ε₂s) :
     Constructs R (p.tensor fun i => (π i).comp (ρ i)) U βR βU (τ.comp σ)
       (fun D => ε₁a (((p.tensor ρ).parL Z).comp D) + ε₂a D)
       (fun D => ε₁s (((p.tensor ρ).parL ER).comp D) + ε₂s ((Converter.parR _ σ).comp D)) := ⋯
 ```
-<sub>`AC.Constructs.seq_local` — AC/Security/Protocol.lean:67</sub>
+<sub>`AC.Constructs.seq_local` — AC/Security/Protocol.lean:63</sub>
 
 **`frame` for local protocols**: parties `q` that are not involved run the identity.
 
@@ -1323,7 +1261,7 @@ theorem Parties.tensor_frame (p q : Parties) {H H' : p.Party → Interface C}
       (fun | .inl i => π i | .inr j => Converter.id (K j)) ≈
       (p.tensor π).par (Converter.id (q.iface K)) := ⋯
 ```
-<sub>`AC.Parties.tensor_frame` — AC/Security/Protocol.lean:85</sub>
+<sub>`AC.Parties.tensor_frame` — AC/Security/Protocol.lean:78</sub>
 
 ---
 
@@ -1354,7 +1292,7 @@ The parties a port corrupts: `{i}` for a corruption port of party `i`, `∅` oth
 ```lean
 def lab (ℓ : P.Port → Option ι) (i : P.Port) : Set ι := {a | ℓ i = some a}
 ```
-<sub>`AC.lab` — AC/Security/Defs.lean:222</sub>
+<sub>`AC.lab` — AC/Security/Defs.lean:183</sub>
 
 `p.Within ℓ step final s`: along every path of `p`, starting with the parties `s` already
 corrupted, the set of corrupted parties satisfies `step` after every question, and `final` at the
@@ -1367,7 +1305,7 @@ def Prog.Within (ℓ : P.Port → Option ι) (step final : Set ι → Prop) :
   | s, _, _, .call i _ _ k => step (s ∪ lab ℓ i) ∧ Prog.Within ℓ step final (s ∪ lab ℓ i) k
   | s, _, _, @Prog.case _ _ _ _ _ _ _ _ _ _ _ k => ∀ x, Prog.Within ℓ step final s (k x)
 ```
-<sub>`AC.Prog.Within` — AC/Security/Defs.lean:225</sub>
+<sub>`AC.Prog.Within` — AC/Security/Defs.lean:186</sub>
 
 A distinguisher **respects** `good` when every corruption pattern it can produce does, at every
 step.
@@ -1377,7 +1315,7 @@ def Converter.Respects (ℓ : P.Port → Option ι) (good : Set ι → Prop)
     (D : Converter P Interface.verdict) : Prop :=
   (D.answer ()).Within ℓ good good ∅
 ```
-<sub>`AC.Converter.Respects` — AC/Security/Defs.lean:234</sub>
+<sub>`AC.Converter.Respects` — AC/Security/Defs.lean:195</sub>
 
 A converter is **transparent** for corruption: answering an outside port it asks inside
 corruption ports only of the party that outside port corrupts.
@@ -1387,7 +1325,7 @@ def Converter.Transparent (ℓP : P.Port → Option ι) (ℓQ : Q.Port → Optio
     (α : Converter P Q) : Prop :=
   ∀ j, (α.answer j).Within ℓP (· ⊆ lab ℓQ j) (· ⊆ lab ℓQ j) ∅
 ```
-<sub>`AC.Converter.Transparent` — AC/Security/Defs.lean:240</sub>
+<sub>`AC.Converter.Transparent` — AC/Security/Defs.lean:201</sub>
 
 Static corruption, for programs: the parties `Z₀` are corrupted, each once, before any other
 question; afterwards nobody is.
@@ -1401,15 +1339,15 @@ def Prog.Upfront (ℓ : P.Port → Option ι) : Set ι → {A B : C} → Prog P 
       | none => Z₀ = ∅ ∧ k.Within ℓ (· = ∅) (· = ∅) ∅
   | Z₀, _, _, @Prog.case _ _ _ _ _ _ _ _ _ _ _ k => ∀ x, Prog.Upfront ℓ Z₀ (k x)
 ```
-<sub>`AC.Prog.Upfront` — AC/Security/Defs.lean:246</sub>
+<sub>`AC.Prog.Upfront` — AC/Security/Defs.lean:207</sub>
 
 The distinguishers whose corruptions respect `good`.
 
 ```lean
 def respecting {H : Interface C} (ℓ : H.Port → Option ι) (good : Set ι → Prop) : DClass H :=
-  fun E D => D.Respects (honestLabels ℓ E) good
+  fun E => {D | D.Respects (honestLabels ℓ E) good}
 ```
-<sub>`AC.respecting` — AC/Security/Defs.lean:264</sub>
+<sub>`AC.respecting` — AC/Security/Defs.lean:225</sub>
 
 An **adversary model**: pairs of a set `X` of parties guaranteed honest and the class of
 distinguishers the guarantee holds against.
@@ -1417,7 +1355,7 @@ distinguishers the guarantee holds against.
 ```lean
 abbrev AdvModel (ι : Type) (H : Interface C) := Set (Set ι × DClass H)
 ```
-<sub>`AC.AdvModel` — AC/Security/Defs.lean:268</sub>
+<sub>`AC.AdvModel` — AC/Security/Defs.lean:229</sub>
 
 **CC-adaptive** (HLM Def 7): for every `X`, against the distinguishers that never corrupt a party
 of `X` and keep the corrupted set in the adversary structure `Z`.
@@ -1426,16 +1364,16 @@ of `X` and keep the corrupted set in the adversary structure `Z`.
 def AdvModel.Adaptive {H : Interface C} (ℓ : H.Port → Option ι) (Z : Set (Set ι)) : AdvModel ι H :=
   {p | ∃ X : Set ι, p = (X, respecting ℓ fun t => Disjoint t X ∧ t ∈ Z)}
 ```
-<sub>`AC.AdvModel.Adaptive` — AC/Security/Defs.lean:272</sub>
+<sub>`AC.AdvModel.Adaptive` — AC/Security/Defs.lean:233</sub>
 
 **Static** (HLM Def 8): for every `Z₀ ∈ Z`, the parties of `Z₀` corrupted before anything else,
 the others honest.
 
 ```lean
 def AdvModel.Static {H : Interface C} (ℓ : H.Port → Option ι) (Z : Set (Set ι)) : AdvModel ι H :=
-  {p | ∃ Z₀ ∈ Z, p = (Z₀ᶜ, fun E D => (D.answer ()).Upfront (honestLabels ℓ E) Z₀)}
+  {p | ∃ Z₀ ∈ Z, p = (Z₀ᶜ, fun E => {D | (D.answer ()).Upfront (honestLabels ℓ E) Z₀})}
 ```
-<sub>`AC.AdvModel.Static` — AC/Security/Defs.lean:277</sub>
+<sub>`AC.AdvModel.Static` — AC/Security/Defs.lean:238</sub>
 
 **Nobody corrupted.**
 
@@ -1443,25 +1381,34 @@ def AdvModel.Static {H : Interface C} (ℓ : H.Port → Option ι) (Z : Set (Set
 def AdvModel.Honest {H : Interface C} (ℓ : H.Port → Option ι) : AdvModel ι H :=
   {(Set.univ, respecting ℓ (· = ∅))}
 ```
-<sub>`AC.AdvModel.Honest` — AC/Security/Defs.lean:282</sub>
+<sub>`AC.AdvModel.Honest` — AC/Security/Defs.lean:243</sub>
 
 `𝔄 ≤ 𝔄'`: every guarantee of `𝔄` is one of `𝔄'`, against fewer distinguishers.
 
 ```lean
 def AdvModel.le {H : Interface C} (𝔄 𝔄' : AdvModel ι H) : Prop :=
-  ∀ p ∈ 𝔄, ∃ q ∈ 𝔄', q.1 = p.1 ∧ ∀ E D, p.2 E D → q.2 E D
+  ∀ p ∈ 𝔄, ∃ q ∈ 𝔄', q.1 = p.1 ∧ ∀ E, p.2 E ⊆ q.2 E
 ```
-<sub>`AC.AdvModel.le` — AC/Security/Defs.lean:286</sub>
+<sub>`AC.AdvModel.le` — AC/Security/Defs.lean:247</sub>
 
-**The real world of a corruptible protocol** `ρ : HT ⟶ HU ⊕ A` on `R`: `ρ` on the honest ports,
-its adversarial ports `A` joining `R`'s — the coPara composite `R̄ ≫ ρ̄`.
+A corruptible protocol `ρ : HT ⟶ HU ⊕ A` **acting beside** adversarial ports `E`: `ρ` on the
+honest ports, its adversarial ports `A` joining `E`.
+
+```lean
+def Converter.act {HT HU A : Interface C} (ρ : Converter HT (HU ⊕ᵢ A)) (E : Interface C) :
+    Converter (HT ⊕ᵢ E) (HU ⊕ᵢ (A ⊕ᵢ E)) :=
+  (ρ.parL E).comp (Converter.relay (Relabel.assoc HU A E))
+```
+<sub>`AC.Converter.act` — AC/Security/Defs.lean:257</sub>
+
+**The real world of a corruptible protocol** `ρ` on `R` — the coPara composite `R̄ ≫ ρ̄`.
 
 ```lean
 def Converter.realWorld {HT ER HU A : Interface C} (R : Converter Interface.empty (HT ⊕ᵢ ER))
     (ρ : Converter HT (HU ⊕ᵢ A)) : Converter Interface.empty (HU ⊕ᵢ (A ⊕ᵢ ER)) :=
-  (R.comp (ρ.parL ER)).comp (Converter.relay (Relabel.assoc HU A ER))
+  R.comp (ρ.act ER)
 ```
-<sub>`AC.Converter.realWorld` — AC/Security/Defs.lean:296</sub>
+<sub>`AC.Converter.realWorld` — AC/Security/Defs.lean:263</sub>
 
 **Construction against an adversary model.** For every guarantee `(X, 𝒟)` of the model, the
 real world `RW X` constructs the ideal `F X` with simulator `σ X`, securely against `𝒟` and
@@ -1472,12 +1419,11 @@ for honest set `X` may see (HLM fn. 5), and in a composite the real world depend
 def AdvConstructs (𝔄 : AdvModel ι HF) (ℓ : HF.Port → Option ι)
     (RW : ∀ X, Converter Interface.empty (HF ⊕ᵢ ER X)) (F : ∀ X, Converter Interface.empty (HF ⊕ᵢ EF X))
     (βR : ∀ X, Converter (ER X) Z) (βF : ∀ X, Converter (EF X) Z) (σ : ∀ X, Converter (EF X) (ER X))
-    (εa : Set ι → Converter (HF ⊕ᵢ Z) Interface.verdict → ℝ)
-    (εs : ∀ X, Converter (HF ⊕ᵢ ER X) Interface.verdict → ℝ) : Prop :=
+    (εa : Set ι → Err (HF ⊕ᵢ Z)) (εs : ∀ X, Err (HF ⊕ᵢ ER X)) : Prop :=
   ∀ p ∈ 𝔄, ConstructsAgainst (respecting ℓ (· = ∅) Z) (p.2 (ER p.1)) (RW p.1) (Converter.id HF)
     (F p.1) (βR p.1) (βF p.1) (σ p.1) (εa p.1) (εs p.1)
 ```
-<sub>`AC.AdvConstructs` — AC/Security/Defs.lean:304</sub>
+<sub>`AC.AdvConstructs` — AC/Security/Defs.lean:270</sub>
 
 **UC-adaptive security** (HLM Def 9): one simulator for every corruption pattern within `Z`.
 
@@ -1485,12 +1431,11 @@ def AdvConstructs (𝔄 : AdvModel ι HF) (ℓ : HF.Port → Option ι)
 def UCAdaptiveConstructs {ER EF : Interface C} (ℓ : HF.Port → Option ι) (Z' : Set (Set ι))
     (RW : Converter Interface.empty (HF ⊕ᵢ ER)) (F : Converter Interface.empty (HF ⊕ᵢ EF))
     (βR : Converter ER Z) (βF : Converter EF Z) (σ : Converter EF ER)
-    (εa : Converter (HF ⊕ᵢ Z) Interface.verdict → ℝ)
-    (εs : Converter (HF ⊕ᵢ ER) Interface.verdict → ℝ) : Prop :=
+    (εa : Err (HF ⊕ᵢ Z)) (εs : Err (HF ⊕ᵢ ER)) : Prop :=
   ConstructsAgainst (respecting ℓ (· = ∅) Z) (respecting ℓ (· ∈ Z') ER) RW (Converter.id HF) F βR βF σ
     εa εs
 ```
-<sub>`AC.UCAdaptiveConstructs` — AC/Security/Defs.lean:316</sub>
+<sub>`AC.UCAdaptiveConstructs` — AC/Security/Defs.lean:281</sub>
 
 ### Theorems
 
@@ -1514,34 +1459,25 @@ theorem Respects.comp {ℓP : P.Port → Option ι} {ℓQ : Q.Port → Option ι
 theorem AdvModel.static_le_adaptive {H : Interface C} (ℓ : H.Port → Option ι) {Z : Set (Set ι)}
     (hZ : Prog.DownClosed (· ∈ Z)) : (AdvModel.Static ℓ Z).le (AdvModel.Adaptive ℓ Z) := ⋯
 ```
-<sub>`AC.AdvModel.static_le_adaptive` — AC/Security/Adaptive.lean:464</sub>
+<sub>`AC.AdvModel.static_le_adaptive` — AC/Security/Adaptive.lean:332</sub>
 
-**Constructions are monotone in the adversary model.**
+**Constructions are monotone in the adversary model, and in the errors.**
 
 ```lean
-theorem AdvConstructs.mono {𝔄 𝔄' : AdvModel ι HF} {ℓ : HF.Port → Option ι}
-    {RW : ∀ X, Converter Interface.empty (HF ⊕ᵢ ER X)} {F : ∀ X, Converter Interface.empty (HF ⊕ᵢ EF X)}
-    {βR : ∀ X, Converter (ER X) Z} {βF : ∀ X, Converter (EF X) Z} {σ : ∀ X, Converter (EF X) (ER X)}
-    {εa : Set ι → Converter (HF ⊕ᵢ Z) Interface.verdict → ℝ}
-    {εs : ∀ X, Converter (HF ⊕ᵢ ER X) Interface.verdict → ℝ}
-    (h : AdvConstructs 𝔄' ℓ RW F βR βF σ εa εs) (hle : 𝔄.le 𝔄') :
-    AdvConstructs 𝔄 ℓ RW F βR βF σ εa εs := ⋯
+theorem AdvConstructs.mono (h : AdvConstructs 𝔄' ℓ RW F βR βF σ εa εs) (hle : 𝔄.le 𝔄')
+    (ha : ∀ X D, εa X D ≤ εa' X D) (hs : ∀ X D, εs X D ≤ εs' X D) :
+    AdvConstructs 𝔄 ℓ RW F βR βF σ εa' εs' := ⋯
 ```
-<sub>`AC.AdvConstructs.mono` — AC/Security/Adaptive.lean:451</sub>
+<sub>`AC.AdvConstructs.mono` — AC/Security/Adaptive.lean:323</sub>
 
 **CC-adaptive security implies static security** (HLM Lemma 4).
 
 ```lean
-theorem AdvConstructs.static {ℓ : HF.Port → Option ι} {Z' : Set (Set ι)}
-    (hZ : Prog.DownClosed (· ∈ Z'))
-    {RW : ∀ X, Converter Interface.empty (HF ⊕ᵢ ER X)} {F : ∀ X, Converter Interface.empty (HF ⊕ᵢ EF X)}
-    {βR : ∀ X, Converter (ER X) Z} {βF : ∀ X, Converter (EF X) Z} {σ : ∀ X, Converter (EF X) (ER X)}
-    {εa : Set ι → Converter (HF ⊕ᵢ Z) Interface.verdict → ℝ}
-    {εs : ∀ X, Converter (HF ⊕ᵢ ER X) Interface.verdict → ℝ}
+theorem AdvConstructs.static {Z' : Set (Set ι)} (hZ : Prog.DownClosed (· ∈ Z'))
     (h : AdvConstructs (AdvModel.Adaptive ℓ Z') ℓ RW F βR βF σ εa εs) :
     AdvConstructs (AdvModel.Static ℓ Z') ℓ RW F βR βF σ εa εs := ⋯
 ```
-<sub>`AC.AdvConstructs.static` — AC/Security/Adaptive.lean:473</sub>
+<sub>`AC.AdvConstructs.static` — AC/Security/Adaptive.lean:341</sub>
 
 > **Theorem 8.3 (UC-adaptive ⇒ CC-adaptive; HLM Lemma 7).**
 
@@ -1549,18 +1485,15 @@ theorem AdvConstructs.static {ℓ : HF.Port → Option ι} {Z' : Set (Set ι)}
 set `X` forgets what `F X` leaks beyond `F` (`forget X`), then runs the UC simulator.
 
 ```lean
-theorem UCAdaptiveConstructs.adaptive {ℓ : HF.Port → Option ι} {Z' : Set (Set ι)}
-    {ER₀ EF₀ : Interface C} {RW : Converter Interface.empty (HF ⊕ᵢ ER₀)}
-    {F₀ : Converter Interface.empty (HF ⊕ᵢ EF₀)} {βR : Converter ER₀ Z} {βF : Converter EF₀ Z}
-    {σ : Converter EF₀ ER₀} {εa : Converter (HF ⊕ᵢ Z) Interface.verdict → ℝ}
-    {εs : Converter (HF ⊕ᵢ ER₀) Interface.verdict → ℝ}
-    (h : UCAdaptiveConstructs ℓ Z' RW F₀ βR βF σ εa εs)
-    (F : ∀ X, Converter Interface.empty (HF ⊕ᵢ EF X)) (forget : ∀ X, Converter (EF X) EF₀)
-    (hF : ∀ X, (F X).comp (Converter.parR HF (forget X)) ≈ F₀) :
+theorem UCAdaptiveConstructs.adaptive {Z' : Set (Set ι)} {ER₀ EF₀ : Interface C}
+    {RW : Converter Interface.empty (HF ⊕ᵢ ER₀)} {F₀ : Converter Interface.empty (HF ⊕ᵢ EF₀)}
+    {βR : Converter ER₀ Z} {βF : Converter EF₀ Z} {σ : Converter EF₀ ER₀} {εa : Err (HF ⊕ᵢ Z)}
+    {εs : Err (HF ⊕ᵢ ER₀)} (h : UCAdaptiveConstructs ℓ Z' RW F₀ βR βF σ εa εs)
+    (forget : ∀ X, Converter (EF X) EF₀) (hF : ∀ X, (F X).comp (Converter.parR HF (forget X)) ≈ F₀) :
     AdvConstructs (AdvModel.Adaptive ℓ Z') ℓ (fun _ => RW) F (fun _ => βR)
       (fun X => (forget X).comp βF) (fun X => (forget X).comp σ) (fun _ => εa) (fun _ => εs) := ⋯
 ```
-<sub>`AC.UCAdaptiveConstructs.adaptive` — AC/Security/Adaptive.lean:484</sub>
+<sub>`AC.UCAdaptiveConstructs.adaptive` — AC/Security/Adaptive.lean:347</sub>
 
 > **Theorem 8.4 (sequential composition; HLM Lemma 3(1)).** For one honest set it is `seq` for a
 > corruptible protocol; for an adversary model it is that, for every honest set.
@@ -1572,24 +1505,18 @@ are blocked, for availability, by `γ` in both. Errors are evaluated at the abso
 distinguishers.
 
 ```lean
-theorem Constructs.seqC {RW : Converter Interface.empty (HS ⊕ᵢ ER)}
-    {S : Converter Interface.empty (HS ⊕ᵢ ES)} {U : Converter Interface.empty (HU ⊕ᵢ EU)}
-    {ρ : Converter HS (HU ⊕ᵢ A)} {βR : Converter ER Z} {βS : Converter ES Z}
-    {γ : Converter (A ⊕ᵢ Z) Z'} {βU : Converter EU Z'} {σ : Converter ES ER}
-    {τ : Converter EU (A ⊕ᵢ ES)}
-    {ε₁a : Converter (HS ⊕ᵢ Z) Interface.verdict → ℝ} {ε₁s : Converter (HS ⊕ᵢ ER) Interface.verdict → ℝ}
-    {ε₂a : Converter (HU ⊕ᵢ Z') Interface.verdict → ℝ}
-    {ε₂s : Converter (HU ⊕ᵢ (A ⊕ᵢ ES)) Interface.verdict → ℝ}
-    (h₁ : Constructs RW (Converter.id HS) S βR βS σ ε₁a ε₁s)
-    (h₂ : Constructs (S.realWorld ρ) (Converter.id HU) U ((Converter.parR A βS).comp γ) βU τ ε₂a ε₂s) :
-    Constructs (RW.realWorld ρ) (Converter.id HU) U ((Converter.parR A βR).comp γ) βU
+theorem ConstructsAgainst.seqC (h₁ : ConstructsAgainst 𝒟₁a 𝒟₁s RW (Converter.id HS) S βR βS σ ε₁a ε₁s)
+    (h₂ : ConstructsAgainst 𝒟₂a 𝒟₂s (S.realWorld ρ) (Converter.id HU) U ((Converter.parR A βS).comp γ)
+      βU τ ε₂a ε₂s)
+    (ca : ∀ D ∈ 𝒟a, ((ρ.act Z).comp (Converter.parR HU γ)).comp D ∈ 𝒟₁a ∧ D ∈ 𝒟₂a := by simp)
+    (cs : ∀ D ∈ 𝒟s, (ρ.act ER).comp D ∈ 𝒟₁s ∧
+      (Converter.parR HU (Converter.parR A σ)).comp D ∈ 𝒟₂s := by simp) :
+    ConstructsAgainst 𝒟a 𝒟s (RW.realWorld ρ) (Converter.id HU) U ((Converter.parR A βR).comp γ) βU
       (τ.comp (Converter.parR A σ))
-      (fun D => ε₁a ((ρ.parL Z).comp ((Converter.relay (Relabel.assoc HU A Z)).comp
-        ((Converter.parR HU γ).comp D))) + ε₂a D)
-      (fun D => ε₁s ((ρ.parL ER).comp ((Converter.relay (Relabel.assoc HU A ER)).comp D)) +
-        ε₂s ((Converter.parR HU (Converter.parR A σ)).comp D)) where ⋯
+      (fun D => ε₁a (((ρ.act Z).comp (Converter.parR HU γ)).comp D) + ε₂a D)
+      (fun D => ε₁s ((ρ.act ER).comp D) + ε₂s ((Converter.parR HU (Converter.parR A σ)).comp D)) where ⋯
 ```
-<sub>`AC.Constructs.seqC` — AC/Security/Adaptive.lean:222</sub>
+<sub>`AC.ConstructsAgainst.seqC` — AC/Security/Adaptive.lean:212</sub>
 
 **Sequential composition of CC-adaptive constructions** (HLM Lemma 3(1)). A corruptible protocol
 `ρ`, transparent for corruption, run on the real world of a CC-adaptive construction of `S`, is
@@ -1604,22 +1531,19 @@ theorem AdvConstructs.seq {ℓS : HS.Port → Option ι} {ℓU : HU.Port → Opt
     {U : ∀ X, Converter Interface.empty (HU ⊕ᵢ EU X)} {βR : ∀ X, Converter (ER X) Z}
     {βS : ∀ X, Converter (ES X) Z} {γ : Converter (A ⊕ᵢ Z) Z'} {βU : ∀ X, Converter (EU X) Z'}
     {σ : ∀ X, Converter (ES X) (ER X)} {τ : ∀ X, Converter (EU X) (A ⊕ᵢ ES X)}
-    {ε₁a : Set ι → Converter (HS ⊕ᵢ Z) Interface.verdict → ℝ}
-    {ε₁s : ∀ X, Converter (HS ⊕ᵢ ER X) Interface.verdict → ℝ}
-    {ε₂a : Set ι → Converter (HU ⊕ᵢ Z') Interface.verdict → ℝ}
-    {ε₂s : ∀ X, Converter (HU ⊕ᵢ (A ⊕ᵢ ES X)) Interface.verdict → ℝ}
+    {ε₁a : Set ι → Err (HS ⊕ᵢ Z)} {ε₁s : ∀ X, Err (HS ⊕ᵢ ER X)} {ε₂a : Set ι → Err (HU ⊕ᵢ Z')}
+    {ε₂s : ∀ X, Err (HU ⊕ᵢ (A ⊕ᵢ ES X))}
     (h₁ : AdvConstructs (AdvModel.Adaptive ℓS Zs) ℓS RW S βR βS σ ε₁a ε₁s)
     (h₂ : AdvConstructs (ER := fun X => A ⊕ᵢ ES X) (AdvModel.Adaptive ℓU Zs) ℓU
       (fun X => (S X).realWorld ρ) U (fun X => (Converter.parR A (βS X)).comp γ) βU τ ε₂a ε₂s) :
     AdvConstructs (ER := fun X => A ⊕ᵢ ER X) (AdvModel.Adaptive ℓU Zs) ℓU
       (fun X => (RW X).realWorld ρ) U (fun X => (Converter.parR A (βR X)).comp γ) βU
       (fun X => (τ X).comp (Converter.parR A (σ X)))
-      (fun X D => ε₁a X ((ρ.parL Z).comp ((Converter.relay (Relabel.assoc HU A Z)).comp
-        ((Converter.parR HU γ).comp D))) + ε₂a X D)
-      (fun X D => ε₁s X ((ρ.parL (ER X)).comp ((Converter.relay (Relabel.assoc HU A (ER X))).comp D)) +
+      (fun X D => ε₁a X (((ρ.act Z).comp (Converter.parR HU γ)).comp D) + ε₂a X D)
+      (fun X D => ε₁s X ((ρ.act (ER X)).comp D) +
         ε₂s X ((Converter.parR HU (Converter.parR A (σ X))).comp D)) := ⋯
 ```
-<sub>`AC.AdvConstructs.seq` — AC/Security/Adaptive.lean:546</sub>
+<sub>`AC.AdvConstructs.seq` — AC/Security/Adaptive.lean:388</sub>
 
 > **Theorem 8.5 (frame; HLM Lemma 3(2)).**
 
@@ -1631,9 +1555,7 @@ theorem AdvConstructs.frame {H' E' : Interface C} {ℓ : HF₁.Port → Option �
     (hZ : Prog.DownClosed (· ∈ Zs))
     {RW : ∀ X, Converter Interface.empty (HF₁ ⊕ᵢ ER₁ X)} {F : ∀ X, Converter Interface.empty (HF₁ ⊕ᵢ EF₁ X)}
     {βR : ∀ X, Converter (ER₁ X) Z₁} {βF : ∀ X, Converter (EF₁ X) Z₁}
-    {σ : ∀ X, Converter (EF₁ X) (ER₁ X)}
-    {εa : Set ι → Converter (HF₁ ⊕ᵢ Z₁) Interface.verdict → ℝ}
-    {εs : ∀ X, Converter (HF₁ ⊕ᵢ ER₁ X) Interface.verdict → ℝ}
+    {σ : ∀ X, Converter (EF₁ X) (ER₁ X)} {εa : Set ι → Err (HF₁ ⊕ᵢ Z₁)} {εs : ∀ X, Err (HF₁ ⊕ᵢ ER₁ X)}
     (h : AdvConstructs (AdvModel.Adaptive ℓ Zs) ℓ RW F βR βF σ εa εs)
     (W : Converter Interface.empty (H' ⊕ᵢ E')) (βW : Converter E' Z₂) :
     AdvConstructs (ER := fun X => ER₁ X ⊕ᵢ E') (EF := fun X => EF₁ X ⊕ᵢ E')
@@ -1644,7 +1566,7 @@ theorem AdvConstructs.frame {H' E' : Interface C} {ℓ : HF₁.Port → Option �
           (Converter.parR H' βW)).absorbR HF₁ Z₁).comp D))
       (fun X D => εs X (((W.comp ((Converter.id H').parL E')).absorbR HF₁ (ER₁ X)).comp D)) := ⋯
 ```
-<sub>`AC.AdvConstructs.frame` — AC/Security/Adaptive.lean:627</sub>
+<sub>`AC.AdvConstructs.frame` — AC/Security/Adaptive.lean:458</sub>
 
 > **Theorem 8.6 (parallel composition; ours).** Adversary structures `Z₁`, `Z₂` combine to
 > `Z₁ ∩ Z₂`, which is the product structure when each `Zᵢ` constrains only its own parties. A global
@@ -1665,10 +1587,8 @@ theorem AdvConstructs.par {ℓ₁ : HF₁.Port → Option ι} {ℓ₂ : HF₂.Po
     {βR₁ : ∀ X, Converter (ER₁ X) Z₁} {βF₁ : ∀ X, Converter (EF₁ X) Z₁}
     {βR₂ : ∀ X, Converter (ER₂ X) Z₂} {βF₂ : ∀ X, Converter (EF₂ X) Z₂}
     {σ₁ : ∀ X, Converter (EF₁ X) (ER₁ X)} {σ₂ : ∀ X, Converter (EF₂ X) (ER₂ X)}
-    {ε₁a : Set ι → Converter (HF₁ ⊕ᵢ Z₁) Interface.verdict → ℝ}
-    {ε₁s : ∀ X, Converter (HF₁ ⊕ᵢ ER₁ X) Interface.verdict → ℝ}
-    {ε₂a : Set ι → Converter (HF₂ ⊕ᵢ Z₂) Interface.verdict → ℝ}
-    {ε₂s : ∀ X, Converter (HF₂ ⊕ᵢ ER₂ X) Interface.verdict → ℝ}
+    {ε₁a : Set ι → Err (HF₁ ⊕ᵢ Z₁)} {ε₁s : ∀ X, Err (HF₁ ⊕ᵢ ER₁ X)}
+    {ε₂a : Set ι → Err (HF₂ ⊕ᵢ Z₂)} {ε₂s : ∀ X, Err (HF₂ ⊕ᵢ ER₂ X)}
     (h₁ : AdvConstructs (AdvModel.Adaptive ℓ₁ Zs₁) ℓ₁ RW₁ F₁ βR₁ βF₁ σ₁ ε₁a ε₁s)
     (h₂ : AdvConstructs (AdvModel.Adaptive ℓ₂ Zs₂) ℓ₂ RW₂ F₂ βR₂ βF₂ σ₂ ε₂a ε₂s) :
     AdvConstructs (ER := fun X => ER₁ X ⊕ᵢ ER₂ X) (EF := fun X => EF₁ X ⊕ᵢ EF₂ X)
@@ -1681,7 +1601,7 @@ theorem AdvConstructs.par {ℓ₁ : HF₁.Port → Option ι} {ℓ₂ : HF₂.Po
       (fun X D => ε₁s X ((((RW₂ X).comp ((Converter.id HF₂).parL (ER₂ X))).absorbR HF₁ (ER₁ X)).comp D) +
         ε₂s X ((((F₁ X).comp (Converter.parR HF₁ (σ₁ X))).absorbL HF₂ (ER₂ X)).comp D)) := ⋯
 ```
-<sub>`AC.AdvConstructs.par` — AC/Security/Adaptive.lean:587</sub>
+<sub>`AC.AdvConstructs.par` — AC/Security/Adaptive.lean:421</sub>
 
 > **Theorem 8.7 (no corruption ports).** Without corruption ports, an adaptive construction is a
 > family of ordinary constructions.
@@ -1689,15 +1609,11 @@ theorem AdvConstructs.par {ℓ₁ : HF₁.Port → Option ι} {ℓ₂ : HF₂.Po
 **Without corruption ports, an adaptive construction is a family of constructions.**
 
 ```lean
-theorem advConstructs_noCorruption {Z' : Set (Set ι)} (h0 : ∅ ∈ Z')
-    {RW : ∀ X, Converter Interface.empty (HF ⊕ᵢ ER X)} {F : ∀ X, Converter Interface.empty (HF ⊕ᵢ EF X)}
-    {βR : ∀ X, Converter (ER X) Z} {βF : ∀ X, Converter (EF X) Z} {σ : ∀ X, Converter (EF X) (ER X)}
-    {εa : Set ι → Converter (HF ⊕ᵢ Z) Interface.verdict → ℝ}
-    {εs : ∀ X, Converter (HF ⊕ᵢ ER X) Interface.verdict → ℝ} :
+theorem advConstructs_noCorruption {Z' : Set (Set ι)} (h0 : ∅ ∈ Z') :
     AdvConstructs (AdvModel.Adaptive (fun _ => none) Z') (fun _ => none) RW F βR βF σ εa εs ↔
       ∀ X, Constructs (RW X) (Converter.id HF) (F X) (βR X) (βF X) (σ X) (εa X) (εs X) := ⋯
 ```
-<sub>`AC.advConstructs_noCorruption` — AC/Security/Adaptive.lean:507</sub>
+<sub>`AC.advConstructs_noCorruption` — AC/Security/Adaptive.lean:367</sub>
 
 > **Theorem 8.8 (the equivalence lemma).** With a default answer `⊥` on every port, being
 > ε-close against the distinguishers that respect `good` is being ε-close *until* `good` fails, i.e.

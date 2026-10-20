@@ -59,9 +59,6 @@ def compOfHomIso {A B : 𝒞} (F : X ⟶ of A) (π : A ⟶ B) :
     F ≫ ofHom π ≅ F.postcomp π :=
   isoOfComm (λ_ F.M) (Admissible.leftUnitor_hom_mem _) (Admissible.leftUnitor_inv_mem _)
     (by simp only [comp_f, comp_M, ofHom, Hom.postcomp]; monoidal)
-/-- The tautological 2-cell into a reparametrisation. -/
-def Cell.toReparam (F : X ⟶ Y) {M' : 𝒞} (r : F.M ⟶ M') (hr : S r) : F ⟶ F.reparam r :=
-  ⟨r, hr, rfl⟩
 
 /-- **Blocking is invariant under 2-cells** (the well-definedness argument of Hermida–Tennent,
 Thm 2.7, dualised). If blocking the coparameters by `βF`, `βG` is natural along a 2-cell `c`, then

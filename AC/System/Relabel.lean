@@ -10,9 +10,9 @@ evident relabellings (`Relabel.assoc`, …), so the structural maps of the syste
 renamings of ports and nothing else.
 
 Two facts make relays easy to reason about:
-* stacking a converter on a relay renames the questions it asks (`relayCompIso`), and putting a relay
-  on top of a converter renames the ports it answers (`compRelayIso`);
-* relays compose as their relabellings do (`relayRelayIso`), so every coherence law between
+* stacking a converter on a relay renames the questions it asks (`relayCompHom`), and putting a relay
+  on top of a converter renames the ports it answers (`compRelayHom`);
+* relays compose as their relabellings do (`relayRelayHom`), so every coherence law between
   structural maps comes down to an equation between functions on ports.
 -/
 import AC.System.Par
@@ -162,19 +162,6 @@ def Resource.restrict (m : Relabel P Q) (R : Resource P) : Resource Q where
     monoidal
   | case X L Rc f k ih => simp only [Prog.rename, run, ih, Resource.restrict_State]
 
-/-- Restricting along a composite is restricting twice. -/
-def Resource.restrictCompIso (m : Relabel P Q) (m' : Relabel Q S) (R : Resource P) :
-    Resource.Iso (R.restrict (m.comp m')) ((R.restrict m).restrict m') where
-  e := _root_.CategoryTheory.Iso.refl _
-  init := by simp
-  step k := by simp
-
-/-- Restricting along the identity changes nothing. -/
-def Resource.restrictIdIso (R : Resource P) : Resource.Iso (R.restrict (Relabel.id P)) R where
-  e := _root_.CategoryTheory.Iso.refl _
-  init := by simp
-  step k := by simp
-
 /-! ## Relays -/
 
 /-- Attaching a relay is restricting. -/
@@ -199,18 +186,18 @@ def attachRelayIso (m : Relabel P Q) (R : Resource P) :
   init := α.init
   answer k := (α.answer k).rename m
 
-def compRelayIso (α : Converter P Q) (m : Relabel Q S) :
-    Converter.Iso (α.comp (Converter.relay m)) (α.relabelOut m) where
-  e := λ_ α.State
+def compRelayHom (α : Converter P Q) (m : Relabel Q S) :
+    Converter.Hom (α.comp (Converter.relay m)) (α.relabelOut m) where
+  h := (λ_ α.State).hom
   init := by simp
   answer R k := by
     rw [run_comp_answer]
     simp only [Converter.relay, run, run_comp, run_precomp]
     monoidal
 
-def relayCompIso (m : Relabel P Q) (α : Converter Q S) :
-    Converter.Iso ((Converter.relay m).comp α) (α.relabelIn m) where
-  e := ρ_ α.State
+def relayCompHom (m : Relabel P Q) (α : Converter Q S) :
+    Converter.Hom ((Converter.relay m).comp α) (α.relabelIn m) where
+  h := (ρ_ α.State).hom
   init := by monoidal
   answer R k := by
     rw [run_comp_answer, run_iso' (attachRelayIso m R)]
