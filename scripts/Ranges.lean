@@ -1,14 +1,16 @@
 /-
 Print, for each declaration name given on standard input (one per line), the module that defines
 it and its source range: `name<TAB>module<TAB>startLine<TAB>startCol<TAB>endLine<TAB>endCol`.
-Used by `scripts/literate.py` to splice declarations verbatim into the documentation.
+The arguments are the modules to import (default `AC`). Used by `scripts/literate.py` to splice
+declarations verbatim into the documentation.
 -/
 import Lean
 open Lean
 
-def main : IO Unit := do
+def main (args : List String) : IO Unit := do
   initSearchPath (← findSysroot)
-  let env ← importModules #[{ module := `AC }] {}
+  let mods := if args.isEmpty then [`AC] else args.map String.toName
+  let env ← importModules (mods.map ({ module := · })).toArray {}
   let stdin ← IO.getStdin
   let mut line ← stdin.getLine
   while line != "" do
