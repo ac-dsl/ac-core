@@ -26,13 +26,14 @@ is the theory of one of them. `AC.lean` has the map.
 | 5 | Constructions compose: `refl`, `seq`, `par`, `frame`; errors are functions of the distinguisher, each at an absorbed distinguisher. | `AC.Constructs.seq`, `.par`, `.frame` |
 | 6 | Security against **classes of distinguishers**; `seq`/`par` hold when the classes are closed under the absorptions of the proof. | `AC.ConstructsAgainst.seq`, `.par` |
 | 7 | **Local protocols**: one converter per party, side by side; they compose party by party. | `AC.Parties.tensor`, `AC.Constructs.seq_local` |
+| 8 | **Adaptive corruption**, after Hirt–Liu-Zhang–Maurer (TCC 2021): CC-adaptive (their Def 7), static (Def 8) and UC-adaptive (Def 9) security; static ≤ adaptive, UC ⇒ CC; `seq`, frame, `par`; equivalence with their until-projection. | `AC.AdvConstructs`, `AC.AdvConstructs.seq`, `.par`, `AC.respects_iff_until` |
 
 All results use only the standard axioms (`propext`, `Classical.choice`, `Quot.sound`).
 
 ## Not here (yet)
 
-- **Adaptive corruption**: moving a party's ports into the coparameter mid-run. Needs a design
-  decision on what the adversary sees on a corrupted party's ports.
+- Quantum adaptive corruption: which simulator leaks and corruption behaviours are meaningful for
+  quantum data is open (HLM is classical). The core keeps both as data.
 - Asymptotic security (families indexed by a security parameter, negligible errors).
 - Instances: classical (VCVio) and quantum (physlib), with their notions of efficiency.
 

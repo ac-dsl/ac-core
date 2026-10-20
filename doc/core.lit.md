@@ -23,7 +23,8 @@ Everything here is checked by Lean against Mathlib and depends only on the stand
 | 5 | Security and availability, and how constructions compose |
 | 6 | Restricted distinguishers |
 | 7 | Parties and local protocols |
-| 8 | What is not in the core |
+| 8 | Adaptive corruption |
+| 9 | What is not in the core |
 
 **Notation.**
 - `⊗`, `𝟙`, `α`, `λ`, `ρ` and `β` are the tensor, unit, associator, unitors and braiding of a
@@ -400,12 +401,115 @@ The tensor is functorial, so local protocols compose party by party:
 
 ---
 
-## §8 Not in the core
+## §8 Adaptive corruption
 
-- **Adaptive corruption.** A party structure fixes who is honest. Corrupting a party mid-run
-  moves its ports from the honest interface to the coparameter. This needs a design decision
-  first: what the adversary sees on a corrupted party's ports, and how the party's state is
-  handed over.
+We commit to one published definition: **CC-adaptive security**, Definition 7 of Hirt–Liu-Zhang–Maurer,
+*Adaptive Security of Multi-Party Protocols, Revisited* (TCC 2021, "HLM"), with the corruption model of
+their §3. Static security (their Def 8) and UC-adaptive security (their Def 9) are stated in the same
+model.
+
+**Translation.**
+
+| HLM | ac-core | |
+|---|---|---|
+| free interface `W`, input `corrupt` | honest-side ports labelled by the party they corrupt (`ℓ`) | same thing |
+| protocol engines as resources | corruptible protocols `ρ : HT ⟶ HU ⊕ A`, coPara 1-cells; real world `R̄ ≫ ρ̄` | reformulation, argued in the paper |
+| behaviour upon corruption (passive, active, erasures) | left to the protocol: not in the core | same thing (HLM: "one can model different types of corruption") |
+| guarantee until `E_X ∨ E_Z` | against distinguishers that never corrupt a party of `X` and stay in `Z` | reformulation, **proved equivalent** (`respects_iff_until`) |
+| `σ_X` sees the inputs of parties outside `X` | the ideal is a family `F X`, given as data | same thing (HLM fn. 5) |
+| Def 7, Def 8, Def 9 | `AdvModel.Adaptive`, `AdvModel.Static`, `UCAdaptiveConstructs` | same thing |
+
+**Availability** is required with nobody corrupted: in AC it is the guarantee when nobody attacks.
+
+### Definitions
+
+{{full AC.lab}}
+
+{{full AC.Prog.Within}}
+
+{{full AC.Converter.Respects}}
+
+{{full AC.Converter.Transparent}}
+
+{{full AC.Prog.Upfront}}
+
+{{full AC.respecting}}
+
+{{full AC.AdvModel}}
+
+{{full AC.AdvModel.Adaptive}}
+
+{{full AC.AdvModel.Static}}
+
+{{full AC.AdvModel.Honest}}
+
+{{full AC.AdvModel.le}}
+
+{{full AC.Converter.realWorld}}
+
+{{full AC.AdvConstructs}}
+
+{{full AC.UCAdaptiveConstructs}}
+
+### Theorems
+
+> **Theorem 8.1 (closure).** A distinguisher with a transparent converter absorbed corrupts no more
+> than the distinguisher did. Every composition theorem below rests on this.
+
+{{stmt AC.Converter.Respects.comp}}
+
+> **Theorem 8.2 (static is a submodel; HLM Lemma 4).**
+
+{{stmt AC.AdvModel.static_le_adaptive}}
+
+{{stmt AC.AdvConstructs.mono}}
+
+{{stmt AC.AdvConstructs.static}}
+
+> **Theorem 8.3 (UC-adaptive ⇒ CC-adaptive; HLM Lemma 7).**
+
+{{stmt AC.UCAdaptiveConstructs.adaptive}}
+
+> **Theorem 8.4 (sequential composition; HLM Lemma 3(1)).** For one honest set it is `seq` for a
+> corruptible protocol; for an adversary model it is that, for every honest set.
+
+{{stmt AC.Constructs.seqC}}
+
+{{stmt AC.AdvConstructs.seq}}
+
+> **Theorem 8.5 (frame; HLM Lemma 3(2)).**
+
+{{stmt AC.AdvConstructs.frame}}
+
+> **Theorem 8.6 (parallel composition; ours).** Adversary structures `Z₁`, `Z₂` combine to
+> `Z₁ ∩ Z₂`, which is the product structure when each `Zᵢ` constrains only its own parties. A global
+> threshold ("at most t corruptions overall") is not of this form, and such statements do not
+> compose in parallel. That limitation is cryptographic, not formal.
+
+{{stmt AC.AdvConstructs.par}}
+
+> **Theorem 8.7 (no corruption ports).** Without corruption ports, an adaptive construction is a
+> family of ordinary constructions.
+
+{{stmt AC.advConstructs_noCorruption}}
+
+> **Theorem 8.8 (the equivalence lemma).** With a default answer `⊥` on every port, being
+> ε-close against the distinguishers that respect `good` is being ε-close *until* `good` fails, i.e.
+> HLM's until-projection, with the error at a distinguisher read at its truncation.
+
+{{full AC.runUntil}}
+
+{{stmt AC.respects_iff_until}}
+
+---
+
+## §9 Not in the core
+
+- **Quantum adaptive corruption.** HLM is classical. Letting a simulator see the inputs of parties
+  outside `X`, or leaking a corrupted party's state, means copying, which is not possible for
+  quantum data. The core keeps both as data (the ideal family `F X`, the protocol's behaviour on
+  corruption), so its definitions are not wrong for quantum. Which choices are *meaningful* for
+  quantum is open research.
 - **Asymptotics.** A security parameter, negligible errors and families of systems belong to a
   layer above the core. They are families of the statements above indexed by `n`.
 - **Instances.** Classical (VCVio) and quantum (physlib) models of §0, with their notions of
