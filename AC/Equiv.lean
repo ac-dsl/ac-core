@@ -15,6 +15,7 @@ Thm 3.3 is here: `≈` is an equivalence, every simulation gives it (`Converter.
 a congruence for stacking. Congruence for `‖` is in `AC/Sys.lean`, with the structure of `⊕`.
 -/
 import AC.Relabel
+import Mathlib.Tactic.Linarith
 
 universe v u
 
@@ -45,6 +46,19 @@ noncomputable def obs (W : Converter (Interface.empty (C := C)) Interface.verdic
 /-- **Distance** (Def 3.5): how well the distinguisher `D` tells `W` from `W'`. -/
 noncomputable def dist (D : Converter P Interface.verdict) (W W' : Converter (Interface.empty (C := C)) P) : ℝ :=
   |obs (W.comp D) - obs (W'.comp D)|
+
+theorem obs_nonneg (W : Converter (Interface.empty (C := C)) Interface.verdict) : 0 ≤ obs W :=
+  Accept.prob_nonneg _
+
+theorem obs_le_one (W : Converter (Interface.empty (C := C)) Interface.verdict) : obs W ≤ 1 :=
+  Accept.prob_le_one _
+
+/-- A distance is at most `1`: observations are probabilities. -/
+theorem dist_le_one (D : Converter P Interface.verdict) (W W' : Converter (Interface.empty (C := C)) P) :
+    dist D W W' ≤ 1 := by
+  have := obs_nonneg (W.comp D); have := obs_le_one (W.comp D)
+  have := obs_nonneg (W'.comp D); have := obs_le_one (W'.comp D)
+  exact abs_sub_le_iff.2 ⟨by linarith, by linarith⟩
 
 theorem dist_nonneg (D : Converter P Interface.verdict) (W W' : Converter (Interface.empty (C := C)) P) :
     0 ≤ dist D W W' := abs_nonneg _

@@ -1,0 +1,423 @@
+# The categorical core of Abstract Cryptography
+
+*A literate account of `ac-core`.*
+
+This document states the security model of the AC DSL: what a system is, when two systems are
+equal, and what it means for a protocol to construct one resource from another. Every definition
+and theorem below is **spliced verbatim from the Lean sources** by `scripts/literate.py`, at the
+source range Lean records for it. Proofs are elided (`⋯`) unless shown. A renamed or deleted
+declaration breaks the generator, and `scripts/literate.py --check` fails when this file is stale.
+
+Everything here is checked by Lean against Mathlib and depends only on the standard axioms
+(`propext`, `Classical.choice`, `Quot.sound`).
+
+**Plan.**
+
+| § | Content |
+|---|---|
+| 0 | The model `C` in which systems compute |
+| 1 | Interfaces and finite programs |
+| 2 | Resources, converters, simulations |
+| 3 | The system category `Sys(C)`: equality is indistinguishability |
+| 4 | `coPara`: the bicategory where the adversary lives |
+| 5 | Security and availability, and how constructions compose |
+| 6 | Restricted distinguishers |
+| 7 | Parties and local protocols |
+| 8 | What is not in the core |
+
+**Notation.**
+- `⊗`, `𝟙`, `α`, `λ`, `ρ` and `β` are the tensor, unit, associator, unitors and braiding of a
+  symmetric monoidal category.
+- `f ≫ g` is diagrammatic composition, also written `f ; g`.
+- `X ◁ g` and `f ▷ Y` are whiskerings.
+- `⊕ᵢ` is the side-by-side sum of interfaces and `∅` the empty interface.
+
+---
+
+## §0 The model
+
+Systems compute in a symmetric monoidal category `C`, the **model**: Markov kernels for
+classical systems, CPTP maps for quantum ones. The core asks three things of it.
+
+**Discarding.** The unit is terminal, so a run can discard a system's state when it is over.
+
+{{full AC.Affine}}
+
+**Registers.** A register is classical data held in `C`, which programs can branch on. `case` is
+deliberately *not* a coproduct: quantumly it is a measurement.
+
+{{full AC.Register}}
+
+**Acceptance.** A verdict held in a `Bool` register is accepted with some probability.
+
+{{full AC.Accept}}
+
+{{full AC.Model}}
+
+---
+
+## §1 Interfaces and programs
+
+An interface is a set of ports, each with a question object and an answer object of `C`.
+
+{{full AC.Interface}}
+
+{{full AC.Interface.sum}}
+
+{{full AC.Interface.empty}}
+
+A program over `P` is a finite tree. It applies morphisms of `C`, asks questions at the ports of
+`P`, and branches on registers.
+
+{{full AC.Prog}}
+
+---
+
+## §2 Resources, converters, simulations
+
+A **resource** is a Mealy machine internal to `C`. Its state is an object of `C`, threaded
+linearly, so it may be quantum memory.
+
+{{full AC.Resource}}
+
+{{full AC.run}}
+
+A **converter** is a Mealy machine whose steps are programs over another interface. Converters
+stack, and a resource is the same thing as a converter out of `∅`.
+
+{{full AC.Converter}}
+
+{{full AC.Converter.id}}
+
+{{full AC.Converter.comp}}
+
+{{full AC.Converter.toRes}}
+
+A **simulation** is a state map that commutes with preparation and with every answer. It is the
+core's only proof principle: everything that is equal in §3 is equal because of a simulation.
+
+{{full AC.Converter.Hom}}
+
+**Side by side.** `α ▷ P'` runs `α` on the left half and passes the right half through, and
+`Q ◁ β` does the converse.
+
+{{full AC.Converter.parL}}
+
+{{full AC.Converter.parR}}
+
+{{full AC.Converter.par}}
+
+**Relays.** A relabelling of ports gives a stateless converter that only forwards questions. The
+associator, unitors and braiding of `⊕ᵢ` are relays.
+
+{{full AC.Relabel}}
+
+{{full AC.Converter.relay}}
+
+---
+
+## §3 The system category
+
+### Observation
+
+A **distinguisher** on `P` is a converter `P ⟶ 𝕍` into the verdict interface. A closed system
+`∅ ⟶ 𝕍` is **observed** by preparing it, asking its single question, and reading the verdict.
+
+{{full AC.Interface.verdict}}
+
+{{full AC.obs}}
+
+{{full AC.dist}}
+
+{{stmt AC.dist_le_one}}
+
+{{stmt AC.dist_triangle}}
+
+Absorbing a converter into the distinguisher is exact:
+
+{{stmt AC.dist_reindex}}
+
+### Equality of systems
+
+Two converters are **equal** when no closed context can tell them apart. A context is a resource
+below, a distinguisher above, and a side interface `X` beside the hole.
+
+{{full AC.Converter.Equiv}}
+
+{{stmt AC.Converter.Hom.equiv}}
+
+For resources, a side interface adds nothing, so equality *is* indistinguishability:
+
+{{stmt AC.resource_equiv_iff}}
+
+### `Sys(C)` is a symmetric monoidal category
+
+Morphisms are kept raw: converters themselves, with equality `≈`. The categorical laws therefore
+hold up to `≈`, which is the definition of a symmetric monoidal category **enriched in setoids**.
+
+{{full AC.SetoidCat}}
+
+{{full AC.SetoidSMC}}
+
+> **Theorem 3.1.** Interfaces and converters form a setoid-enriched symmetric monoidal category,
+> with tensor `⊕ᵢ`, unit `∅`, whiskerings `▷`/`◁` and relays as structural isomorphisms.
+
+{{stmt AC.Sys}}
+
+Quotienting by `≈` gives a symmetric monoidal category in Mathlib's sense. That is the setting
+from §4 on, where only equations between systems matter. Below `Sys(C)`, where things are run,
+representatives stay raw.
+
+{{full AC.SetoidSMC.Q}}
+
+{{stmt AC.SetoidSMC.Q.instMonoidalCategory}}
+
+{{stmt AC.SetoidSMC.Q.instSymmetricCategory}}
+
+{{full AC.SysQ}}
+
+`SysQ C` is **observational**: it has a verdict object, and probabilities of acceptance.
+
+{{full AC.Observational}}
+
+{{full AC.Observational.dist}}
+
+{{full AC.Observational.Separated}}
+
+> **Theorem 3.2.** In `SysQ C`, distinguishers separate states.
+
+{{stmt AC.instSeparatedSysQ}}
+
+---
+
+## §4 coPara: where the adversary lives
+
+An adversary is not a party to a protocol. They are an extra output of every resource: the
+coparameter of a 1-cell in `coPara`.
+
+**Definition 4.1 (admissible morphisms).** Admissible morphisms are the allowed 2-cells, i.e. the
+allowed simulators: all of them, or for instance the efficient ones. They must form a wide monoidal
+subcategory.
+
+{{full AC.Admissible}}
+
+**Definition 4.2 (coPara).** Fix a symmetric monoidal category `𝒞` and admissible morphisms `S`.
+`coPara_S(𝒞)` has
+- **0-cells:** the objects of `𝒞`;
+- **1-cells `X ⟶ Y`:** pairs `(M, f : X ⟶ Y ⊗ M)`, where `M` is the coparameter;
+- **2-cells `(M, f) ⟶ (M', f')`:** admissible `r : M ⟶ M'` with `f ≫ (Y ◁ r) = f'`.
+
+This is the dual of the construction `C(x: jΣ)` of Hermida–Tennent (*Monoidal indeterminates and
+categories of possible worlds*, ENTCS 249, 2009, §2.2), with `Σ` the wide subcategory `S`. Unlike
+Para's parameter, the coparameter is visible: a distinguisher sees it.
+
+{{full AC.CoPara}}
+
+{{full AC.CoPara.Hom}}
+
+{{full AC.CoPara.Cell}}
+
+The identity 1-cell carries no coparameter. Composition accumulates the coparameters:
+
+{{full AC.CoPara.id}}
+
+{{full AC.CoPara.comp}}
+
+{{full AC.CoPara.whiskerLeft}}
+
+{{full AC.CoPara.whiskerRight}}
+
+> **Theorem 4.3.** `coPara_S(𝒞)` is a bicategory. Its structural 2-cells are the structural
+> isomorphisms of `𝒞` acting on the coparameters, and its coherence laws are those of `𝒞`.
+
+{{stmt AC.CoPara.instBicategory}}
+
+**The embedding of `𝒞`.** A morphism is a 1-cell with no coparameter. Composing a 1-cell with an
+embedded morphism is acting on its output, up to an invertible 2-cell:
+
+{{full AC.CoPara.ofHom}}
+
+{{full AC.CoPara.Hom.postcomp}}
+
+{{stmt AC.CoPara.compOfHomIso}}
+
+{{full AC.CoPara.Hom.reparam}}
+
+**Blocking.** This is the well-definedness argument of Hermida–Tennent's universal property
+(their Thm 2.7), dualised. A family of maps out of the coparameters that is natural along a 2-cell
+cannot tell the source of the 2-cell from its target. §5 uses it as "a simulator that commutes
+with blocking turns security into availability".
+
+{{stmt AC.CoPara.Cell.block}}
+
+**ε-2-cells.** In an observational category, a 2-cell can hold up to an error that depends on the
+distinguisher:
+
+{{full AC.CoPara.ApproxCell}}
+
+{{stmt AC.CoPara.Cell.approx}}
+
+{{stmt AC.CoPara.ApproxCell.cell}}
+
+---
+
+## §5 Security and availability
+
+**The data of a construction statement.**
+
+| name | kind | role |
+|---|---|---|
+| `HR`, `ER` | interfaces | honest and adversarial interfaces of the **assumed** resource |
+| `HF`, `EF` | interfaces | honest and adversarial interfaces of the **constructed** resource |
+| `R : ∅ ⟶ HR ⊕ᵢ ER` | morphism of `Sys(C)` | the assumed resource; the 1-cell `R̄ = (ER, R) : ∅ ⟶ HR` |
+| `F : ∅ ⟶ HF ⊕ᵢ EF` | morphism of `Sys(C)` | the constructed resource; the 1-cell `F̄ = (EF, F)` |
+| `π : HR ⟶ HF` | morphism of `Sys(C)` | the protocol, on the honest ports only |
+| `σ : EF ⟶ ER` | morphism of `Sys(C)` | the simulator |
+| `Z` | interface | "nobody attacks" |
+| `βR : ER ⟶ Z`, `βF : EF ⟶ Z` | morphisms of `Sys(C)` | blocking converters, part of the specification |
+| `ε : (distinguishers) → ℝ` | function | the error, as a function of the distinguisher |
+
+Errors are functions of the distinguisher rather than numbers. A computational step's error is
+the advantage of an explicit reduction built from `D`.
+
+{{full AC.Resource.bar}}
+
+### Definitions
+
+These are stated on raw converters, in the form proofs use.
+
+{{full AC.Secure}}
+
+{{full AC.Available}}
+
+{{full AC.Constructs}}
+
+### What they mean
+
+> **Theorem 5.1 (security is an ε-2-cell).** `σ` is ε-secure iff it is an ε-2-cell of
+> `coPara_S(SysQ C)` from the ideal world `F̄` to the real world, `R̄` acted on by `π`.
+
+{{stmt AC.secure_iff_approxCell}}
+
+> **Theorem 5.2 (perfect security is a 2-cell).** There is a perfectly secure admissible simulator
+> iff there is a 2-cell `F̄ ⟶ R̄ ≫ π̂` in `coPara_S(SysQ C)`. Here `R̄ ≫ π̂` is the composite of
+> the resource and the embedded protocol.
+
+{{stmt AC.Secure.cell}}
+
+{{stmt AC.perfectlySecure_iff_cell}}
+
+> **Theorem 5.3 (availability).** Availability says the identity of `Z` is an ε-2-cell from the
+> blocked ideal world to the blocked real world.
+
+{{stmt AC.available_iff_approxCell}}
+
+> **Theorem 5.4 (availability from security).** A simulator that commutes with blocking up to `δ`
+> turns security into availability. When it commutes exactly, availability is free.
+
+{{stmt AC.Secure.available}}
+
+{{stmt AC.Secure.available_of_equiv}}
+
+Constructions see the protocol and the simulator only up to `≈`:
+
+{{stmt AC.Constructs.of_equiv}}
+
+### Composition
+
+> **Theorem 5.5 (composition).** Constructions compose sequentially and in parallel, and are
+> preserved by framing. Each step's error is evaluated at the distinguisher with the rest of the
+> composite absorbed.
+
+{{stmt AC.Constructs.refl}}
+
+{{stmt AC.Constructs.seq}}
+
+Two resources side by side form a pair, with honest ports grouped with honest ports and
+adversarial with adversarial: the tensor of coPara 1-cells.
+
+{{full AC.Converter.pair}}
+
+{{stmt AC.Constructs.par}}
+
+{{stmt AC.Constructs.frame}}
+
+Admissible simulators are closed under what `seq` and `par` do to them:
+
+{{stmt AC.Admissible.q_comp}}
+
+{{stmt AC.Admissible.q_par}}
+
+---
+
+## §6 Restricted distinguishers
+
+Security against a class `𝒟` of distinguishers needs no new definition: it is the error that is
+`ε` on `𝒟` and `1` outside it.
+
+{{full AC.restrictErr}}
+
+{{full AC.ConstructsAgainst}}
+
+{{stmt AC.constructsAgainst_iff}}
+
+The core never says what "efficient" means. A composition theorem against classes holds whenever
+the classes are closed under the absorptions its proof performs. These closure hypotheses are
+where a complexity notion enters, and an instance package discharges them for its own notion of
+efficiency.
+
+{{stmt AC.ConstructsAgainst.seq}}
+
+{{stmt AC.ConstructsAgainst.par}}
+
+---
+
+## §7 Parties and local protocols
+
+Without further restriction, a protocol `π : HR ⟶ HF` may let one honest party read another's
+ports. A security statement is only meaningful for a **local** protocol: one converter per party,
+the parties side by side. Locality is part of the data. A party structure is a binary tree whose
+leaves are the parties, and a local protocol is a family of party converters together with their
+tensor.
+
+{{full AC.Parties}}
+
+{{full AC.Parties.iface}}
+
+{{full AC.Parties.tensor}}
+
+The tensor is functorial, so local protocols compose party by party:
+
+{{stmt AC.Parties.tensor_id}}
+
+{{stmt AC.Parties.tensor_comp}}
+
+{{stmt AC.Parties.tensor_both}}
+
+{{stmt AC.Constructs.seq_local}}
+
+{{stmt AC.Parties.tensor_frame}}
+
+---
+
+## §8 Not in the core
+
+- **Adaptive corruption.** A party structure fixes who is honest. Corrupting a party mid-run
+  moves its ports from the honest interface to the coparameter. This needs a design decision
+  first: what the adversary sees on a corrupted party's ports, and how the party's state is
+  handed over.
+- **Asymptotics.** A security parameter, negligible errors and families of systems belong to a
+  layer above the core. They are families of the statements above indexed by `n`.
+- **Instances.** Classical (VCVio) and quantum (physlib) models of §0, with their notions of
+  efficiency for §6, are separate packages.
+
+### Dictionary: Hermida–Tennent ↔ ac-core
+
+| Hermida–Tennent (2009) | ac-core |
+|---|---|
+| `C(x: jΣ)`, 1-cells `(f, w) : x ⊗ j(w) → y` | `coPara_S(𝒞)`, 1-cells `(M, f : X ⟶ Y ⊗ M)` (dual) |
+| `Σ`, `j : Σ → C` strong monoidal | admissible morphisms `S`, a wide monoidal subcategory |
+| 2-cells `h : w → w'` in `Σ` | admissible `r : M ⟶ M'` — simulators |
+| expansion–raw factorisation (Lemma 2.6) | `CoPara.compOfHomIso`: composite ≅ postcomposite |
+| well-definedness of `F|ᵈₓ` (Thm 2.7) | `CoPara.Cell.block`; availability from security |
+| `C[x: jΣ] = π₀` of hom-categories | not used: security is a directed 2-cell, not a zig-zag |

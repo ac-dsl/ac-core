@@ -2,7 +2,9 @@
 # §5 Security and availability
 
 Everything here lives in `coPara(Sys C)`, in the hom-category of 1-cells `∅ ⟶ H` — resources with
-honest interface `H` and adversarial interface their coparameter.
+honest interface `H` and adversarial interface their coparameter. The definitions are stated on raw
+converters, the form proofs use; `AC/Categorical.lean` proves that they are the categorical notions
+below.
 
 **The data of a construction statement.**
 
@@ -32,7 +34,6 @@ Composition (`seq`) is whiskering then vertical composition of ε-2-cells; each 
 evaluated at the distinguisher with the other step's converter absorbed.
 -/
 import AC.Pair
-import AC.CoPara
 
 universe v u
 
@@ -91,48 +92,27 @@ theorem equiv_of_dist {W W' : Converter Interface.empty Q}
     have := le_antisymm (h D) (dist_nonneg D W W')
     simpa [dist, sub_eq_zero] using this
 
-/-! ## Security, availability, constructions -/
+/-! ## Security, availability, constructions
+
+The definitions are stated on raw converters, the form every proof works with. Their categorical
+reading — security is an ε-2-cell of `coPara(Sys C)`, availability an ε-commuting cospan of blocking
+2-cells — is proved in `AC/Categorical.lean` (`secure_iff_approxCell`, `available_iff_approxCell`). -/
 
 variable {HR ER HF EF Z : Interface C}
 
-/-- A resource with honest interface `H` and adversarial interface `E`, as a 1-cell of
-`coPara(Sys C)`. -/
-@[reducible] def Resource.bar {H E : Interface C} (R : Converter Interface.empty (H ⊕ᵢ E)) :
-    CoPara.Hom (Sys C) Interface.empty H := ⟨E, R⟩
-
-/-- An **ε-2-cell** `r : F ⇒_ε G` (Def 4.4) between 1-cells `∅ ⟶ H` of `coPara(Sys C)`. -/
-def ApproxCell {H : Interface C} (F G : CoPara.Hom (Sys C) Interface.empty H)
-    (r : Converter F.M G.M) (ε : Converter (H ⊕ᵢ G.M) Interface.verdict → ℝ) : Prop :=
-  ∀ D, dist D (F.reparam (𝒞 := Sys C) r).f G.f ≤ ε D
-
-/-- **An ε-2-cell with no error is a 2-cell** of `coPara(Sys C)`. -/
-def ApproxCell.cell {H : Interface C} {F G : CoPara.Hom (Sys C) Interface.empty H}
-    {r : Converter F.M G.M} (h : ApproxCell F G r (fun _ => 0)) : CoPara.Cell F G where
-  r := r
-  comm := equiv_of_dist h
-
-/-- **Security** (Def 5.1): the simulator `σ` is an ε-2-cell from the ideal world `F̄` to the real
-world, `R̄` acted on by the protocol `π`. -/
+/-- **Security** (Def 5.1): the simulator `σ` makes the ideal world `F ; (HF ◁ σ)` and the real world
+`R ; (π ▷ ER)` `ε(D)`-close for every distinguisher `D`. -/
 def Secure (R : Converter Interface.empty (HR ⊕ᵢ ER)) (π : Converter HR HF)
     (F : Converter Interface.empty (HF ⊕ᵢ EF)) (σ : Converter EF ER)
     (ε : Converter (HF ⊕ᵢ ER) Interface.verdict → ℝ) : Prop :=
-  ApproxCell (Resource.bar F) ((Resource.bar R).postcomp (𝒞 := Sys C) π) σ ε
-
-/-- **Perfect security is a 2-cell**: with no error, the simulator is a 2-cell of `coPara(Sys C)` from
-the ideal world to the real one. -/
-def Secure.cell {R : Converter Interface.empty (HR ⊕ᵢ ER)} {π : Converter HR HF}
-    {F : Converter Interface.empty (HF ⊕ᵢ EF)} {σ : Converter EF ER}
-    (h : Secure R π F σ (fun _ => 0)) :
-    CoPara.Cell (Resource.bar F) ((Resource.bar R).postcomp (𝒞 := Sys C) π) :=
-  ApproxCell.cell h
+  ∀ D, dist D (F.comp (Converter.parR HF σ)) (R.comp (π.parL ER)) ≤ ε D
 
 /-- **Availability** (Def 5.2): with nobody attacking — the adversarial ports of both worlds blocked
 into `Z` — the real and the ideal world are ε-close. -/
 def Available (R : Converter Interface.empty (HR ⊕ᵢ ER)) (π : Converter HR HF)
     (F : Converter Interface.empty (HF ⊕ᵢ EF)) (βR : Converter ER Z) (βF : Converter EF Z)
     (ε : Converter (HF ⊕ᵢ Z) Interface.verdict → ℝ) : Prop :=
-  ∀ D, dist D (((Resource.bar R).postcomp (𝒞 := Sys C) π).reparam (𝒞 := Sys C) βR).f
-    ((Resource.bar F).reparam (𝒞 := Sys C) βF).f ≤ ε D
+  ∀ D, dist D ((R.comp (π.parL ER)).comp (Converter.parR HF βR)) (F.comp (Converter.parR HF βF)) ≤ ε D
 
 /-- **Construction** (Def 5.3): `π` constructs `F` from `R`, with simulator `σ` and blocking
 converters `βR`, `βF`, within errors `εa` (availability) and `εs` (security). -/
@@ -157,6 +137,60 @@ theorem available_iff {R : Converter Interface.empty (HR ⊕ᵢ ER)} {π : Conve
     Available R π F βR βF ε ↔ ∀ D, dist D ((R.comp (π.parL ER)).comp (Converter.parR HF βR))
       (F.comp (Converter.parR HF βF)) ≤ ε D :=
   Iff.rfl
+
+/-! ## Congruence, and availability from security -/
+
+/-- **Constructions are statements about `Sys C`**: they only see the protocol and the simulator up
+to `≈`. -/
+theorem Constructs.of_equiv {R : Converter Interface.empty (HR ⊕ᵢ ER)} {π π' : Converter HR HF}
+    {F : Converter Interface.empty (HF ⊕ᵢ EF)} {βR : Converter ER Z} {βF : Converter EF Z}
+    {σ σ' : Converter EF ER} {εa : Converter (HF ⊕ᵢ Z) Interface.verdict → ℝ}
+    {εs : Converter (HF ⊕ᵢ ER) Interface.verdict → ℝ}
+    (h : Constructs R π F βR βF σ εa εs) (hπ : π ≈ π') (hσ : σ ≈ σ') :
+    Constructs R π' F βR βF σ' εa εs where
+  availability D := by
+    rw [← dist_congr (((Converter.Equiv.comp_right R (Converter.Equiv.parL hπ ER))).comp_left _)
+      (Converter.Equiv.refl _)]
+    exact h.availability D
+  security D := by
+    rw [← dist_congr (Converter.Equiv.comp_right F (Converter.Equiv.parR HF hσ))
+      (Converter.Equiv.comp_right R (Converter.Equiv.parL hπ ER))]
+    exact h.security D
+
+/-- **Availability from security** (Hermida–Tennent Thm 2.7, dualised, with errors). A simulator
+that commutes with blocking up to `δ` — `F ; (HF ◁ (σ ; βR))` is `δ`-close to `F ; (HF ◁ βF)` —
+turns security into availability: blocking is invariant under (ε-)2-cells. -/
+theorem Secure.available {R : Converter Interface.empty (HR ⊕ᵢ ER)} {π : Converter HR HF}
+    {F : Converter Interface.empty (HF ⊕ᵢ EF)} {σ : Converter EF ER}
+    {εs : Converter (HF ⊕ᵢ ER) Interface.verdict → ℝ} (h : Secure R π F σ εs)
+    {βR : Converter ER Z} {βF : Converter EF Z} {δ : Converter (HF ⊕ᵢ Z) Interface.verdict → ℝ}
+    (hβ : ∀ D, dist D (F.comp (Converter.parR HF (σ.comp βR))) (F.comp (Converter.parR HF βF)) ≤ δ D) :
+    Available R π F βR βF (fun D => εs ((Converter.parR HF βR).comp D) + δ D) := fun D => by
+  have e : F.comp (Converter.parR HF (σ.comp βR)) ≈
+      (F.comp (Converter.parR HF σ)).comp (Converter.parR HF βR) :=
+    (Converter.Equiv.comp_right F (parRCompIso σ βR HF).equiv).trans
+      (Converter.assocIso _ _ _).symm.equiv
+  calc _ ≤ dist D ((R.comp (π.parL ER)).comp (Converter.parR HF βR))
+          (F.comp (Converter.parR HF (σ.comp βR))) +
+        dist D (F.comp (Converter.parR HF (σ.comp βR))) (F.comp (Converter.parR HF βF)) :=
+        dist_triangle _ _ _ _
+    _ ≤ _ := by
+        rw [dist_congr (Converter.Equiv.refl _) e, dist_reindex, dist_comm]
+        exact add_le_add (h _) (hβ D)
+
+/-- **Perfectly blocking-natural simulators give availability for free**: if `σ ; βR ≈ βF`, security
+implies availability, with the security error at the blocked distinguisher. -/
+theorem Secure.available_of_equiv {R : Converter Interface.empty (HR ⊕ᵢ ER)} {π : Converter HR HF}
+    {F : Converter Interface.empty (HF ⊕ᵢ EF)} {σ : Converter EF ER}
+    {εs : Converter (HF ⊕ᵢ ER) Interface.verdict → ℝ} (h : Secure R π F σ εs)
+    {βR : Converter ER Z} {βF : Converter EF Z} (hβ : σ.comp βR ≈ βF) :
+    Constructs R π F βR βF σ (fun D => εs ((Converter.parR HF βR).comp D)) εs where
+  availability := by
+    have := h.available (βR := βR) (βF := βF) (δ := fun _ => 0) fun D => by
+      rw [dist_congr (Converter.Equiv.comp_right F (Converter.Equiv.parR HF hβ))
+        (Converter.Equiv.refl _), dist_self]
+    simpa using this
+  security := h
 
 /-! ## Composing constructions -/
 

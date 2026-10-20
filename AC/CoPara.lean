@@ -1,168 +1,252 @@
 /-
 # §4 coPara: where the adversary lives
 
-`coPara(𝒞)` for a symmetric monoidal category `𝒞` enriched in setoids, with `𝒞` acting on itself by
-its tensor (the actegory of Def 4.1):
+Let `𝒞` be a symmetric monoidal category acting on itself by its tensor, and `S` a class of
+**admissible** morphisms of `𝒞` (Def 4.1) — closed under identities, composition, whiskering, and
+containing the structural isomorphisms. `coPara_S(𝒞)` is the bicategory
 
 | | |
 |---|---|
 | 0-cells | objects of `𝒞` |
 | 1-cells `X ⟶ Y` | pairs `(M, f : X ⟶ Y ⊗ M)`; `M` is the **coparameter** |
-| composition | `(M, f) ; (N, g) = (N ⊗ M, f ; (g ▷ M) ; α)` |
 | identity | `(𝟙, ρ⁻¹)` |
-| 2-cells `(M, f) ⇒ (M', f')` | `r : M ⟶ M'` with `f ; (Y ◁ r) ≈ f'` |
+| composition | `(M, f) ≫ (N, g) = (N ⊗ M, f ≫ (g ▷ M) ≫ α)` |
+| 2-cells `(M, f) ⟶ (M', f')` | admissible `r : M ⟶ M'` with `f ≫ (Y ◁ r) = f'` |
 
-For AC (`AC/Security.lean`), `𝒞 = Sys C`: a 1-cell `∅ ⟶ H` is a resource with honest interface `H`
-and adversarial interface `M`, and a 2-cell is a **simulator** — a converter on the adversarial
-interfaces alone. Unlike Para's parameter, the coparameter is visible: a distinguisher sees it.
+For AC, `𝒞` is `Sys C` (taken up to `≈`, `AC/Quotient.lean`): a 1-cell `∅ ⟶ H` is a resource with
+honest interface `H` and adversarial interface `M`, and a 2-cell is a **simulator** — a system on the
+adversarial interfaces alone. Unlike Para's parameter, the coparameter is visible: a distinguisher
+sees it. `S` says which simulators are allowed (`⊤`: all; or e.g. the efficient ones).
 
-This file gives the cells and the operations on them — composition of 1-cells, the embedding of
-`𝒞`, reparametrisation, identity and vertical composition of 2-cells, and whiskering of 2-cells by
-1-cells. Restricting the 2-cells to a monoidal subcategory of admissible simulators is the
-actegory's freedom noted in Def 4.1; it is not needed here.
+This is the dual of the construction `C(x: jΣ)` of Hermida–Tennent (*Monoidal indeterminates and
+categories of possible worlds*, ENTCS 249, 2009, §2.2), with `Σ` the wide subcategory `S`.
+
+The file gives the bicategory (`CoPara.instBicategory`), the embedding of `𝒞`, blocking
+(`Cell.block`), and **ε-2-cells**: 2-cells whose equation holds only up to a distinguisher-indexed
+error.
 -/
-import AC.SetoidSMC
+import Mathlib.CategoryTheory.Bicategory.Basic
+import Mathlib.CategoryTheory.Monoidal.CoherenceLemmas
+import Mathlib.Tactic.CategoryTheory.Monoidal.Basic
+import Mathlib.CategoryTheory.MorphismProperty.Composition
+import Mathlib.Basic.Real.Basic
 
-universe w w'
+universe v u
+
+set_option linter.unusedSectionVars false
 
 namespace AC
 
-/-! ## Reasoning up to `≈` in a setoid-enriched category -/
+open CategoryTheory MonoidalCategory
 
-namespace SetoidCat
+variable {𝒞 : Type u} [Category.{v} 𝒞] [MonoidalCategory 𝒞]
 
-variable {Obj : Type w} (𝒞 : SetoidCat.{w, w'} Obj) {W X Y Z : Obj}
+/-- **Admissible morphisms** (Def 4.1): a wide monoidal subcategory of `𝒞`. These are the allowed
+2-cells of coPara — for AC, the allowed simulators. -/
+class Admissible (S : MorphismProperty 𝒞) : Prop extends S.IsMultiplicative where
+  whiskerLeft_mem : ∀ (X : 𝒞) {Y Z : 𝒞} (f : Y ⟶ Z), S f → S (X ◁ f)
+  whiskerRight_mem : ∀ {X Y : 𝒞} (f : X ⟶ Y) (Z : 𝒞), S f → S (f ▷ Z)
+  associator_hom_mem : ∀ X Y Z : 𝒞, S (α_ X Y Z).hom
+  associator_inv_mem : ∀ X Y Z : 𝒞, S (α_ X Y Z).inv
+  leftUnitor_hom_mem : ∀ X : 𝒞, S (λ_ X).hom
+  leftUnitor_inv_mem : ∀ X : 𝒞, S (λ_ X).inv
+  rightUnitor_hom_mem : ∀ X : 𝒞, S (ρ_ X).hom
+  rightUnitor_inv_mem : ∀ X : 𝒞, S (ρ_ X).inv
 
-theorem Eqv.refl (f : 𝒞.Hom X Y) : 𝒞.Eqv f f := (𝒞.setoid X Y).iseqv.refl f
+/-- Every morphism is admissible. -/
+instance : Admissible (⊤ : MorphismProperty 𝒞) where
+  whiskerLeft_mem _ _ _ _ _ := trivial
+  whiskerRight_mem _ _ _ := trivial
+  associator_hom_mem _ _ _ := trivial
+  associator_inv_mem _ _ _ := trivial
+  leftUnitor_hom_mem _ := trivial
+  leftUnitor_inv_mem _ := trivial
+  rightUnitor_hom_mem _ := trivial
+  rightUnitor_inv_mem _ := trivial
 
-variable {𝒞}
+variable (S : MorphismProperty 𝒞)
 
-theorem Eqv.symm {f g : 𝒞.Hom X Y} (h : 𝒞.Eqv f g) : 𝒞.Eqv g f := (𝒞.setoid X Y).iseqv.symm h
-
-theorem Eqv.trans {f g h : 𝒞.Hom X Y} (h₁ : 𝒞.Eqv f g) (h₂ : 𝒞.Eqv g h) : 𝒞.Eqv f h :=
-  (𝒞.setoid X Y).iseqv.trans h₁ h₂
-
-instance : Trans (𝒞.Eqv (X := X) (Y := Y)) (𝒞.Eqv (X := X) (Y := Y)) (𝒞.Eqv (X := X) (Y := Y)) :=
-  ⟨Eqv.trans⟩
-
-theorem Eqv.comp_left {f f' : 𝒞.Hom X Y} (h : 𝒞.Eqv f f') (g : 𝒞.Hom Y Z) :
-    𝒞.Eqv (𝒞.comp f g) (𝒞.comp f' g) := 𝒞.comp_congr h (Eqv.refl 𝒞 g)
-
-theorem Eqv.comp_right (f : 𝒞.Hom X Y) {g g' : 𝒞.Hom Y Z} (h : 𝒞.Eqv g g') :
-    𝒞.Eqv (𝒞.comp f g) (𝒞.comp f g') := 𝒞.comp_congr (Eqv.refl 𝒞 f) h
-
-/-- Reassociate `(f ; g) ; h` and use `g ; h ≈ k`. -/
-theorem Eqv.assoc_right {f : 𝒞.Hom W X} {g : 𝒞.Hom X Y} {h : 𝒞.Hom Y Z} {k : 𝒞.Hom X Z}
-    (e : 𝒞.Eqv (𝒞.comp g h) k) : 𝒞.Eqv (𝒞.comp (𝒞.comp f g) h) (𝒞.comp f k) :=
-  Eqv.trans (𝒞.assoc f g h) (Eqv.comp_right f e)
-
-/-- Reassociate `f ; (g ; h)` and use `f ; g ≈ k`. -/
-theorem Eqv.assoc_left {f : 𝒞.Hom W X} {g : 𝒞.Hom X Y} {h : 𝒞.Hom Y Z} {k : 𝒞.Hom W Y}
-    (e : 𝒞.Eqv (𝒞.comp f g) k) : 𝒞.Eqv (𝒞.comp f (𝒞.comp g h)) (𝒞.comp k h) :=
-  Eqv.trans (Eqv.symm (𝒞.assoc f g h)) (Eqv.comp_left e h)
-
-end SetoidCat
-
-/-! ## coPara -/
+/-- The 0-cells of `coPara_S(𝒞)`: the objects of `𝒞`. -/
+structure CoPara (S : MorphismProperty 𝒞) where
+  of ::
+  /-- The underlying object. -/
+  as : 𝒞
 
 namespace CoPara
 
-variable {Obj : Type w} (𝒞 : SetoidSMC.{w, w'} Obj)
+variable {S}
 
-/-- A **1-cell** of `coPara(𝒞)` (Def 4.2): a morphism with an extra output, the coparameter. -/
-structure Hom (X Y : Obj) where
+/-- A **1-cell** `X ⟶ Y` (Def 4.2): a morphism with an extra output, the coparameter. -/
+structure Hom (X Y : CoPara S) where
   /-- The coparameter. -/
-  M : Obj
+  M : 𝒞
   /-- The morphism, with the coparameter as an extra output on the right. -/
-  f : 𝒞.Hom X (𝒞.tensorObj Y M)
+  f : X.as ⟶ Y.as ⊗ M
 
-variable {𝒞} {X Y Z : Obj}
+variable {X Y Z W : CoPara S}
 
 /-- The identity 1-cell: no coparameter. -/
-def id (X : Obj) : Hom 𝒞 X X := ⟨𝒞.tensorUnit, (𝒞.rightUnitor X).inv⟩
+def id (X : CoPara S) : Hom X X := ⟨𝟙_ 𝒞, (ρ_ X.as).inv⟩
 
 /-- Composition of 1-cells: the coparameters accumulate. -/
-def comp (F : Hom 𝒞 X Y) (G : Hom 𝒞 Y Z) : Hom 𝒞 X Z :=
-  ⟨𝒞.tensorObj G.M F.M, 𝒞.comp F.f (𝒞.comp (𝒞.whiskerRight G.f F.M) (𝒞.associator Z G.M F.M).hom)⟩
+def comp (F : Hom X Y) (G : Hom Y Z) : Hom X Z :=
+  ⟨G.M ⊗ F.M, F.f ≫ G.f ▷ F.M ≫ (α_ Z.as G.M F.M).hom⟩
+
+instance : CategoryStruct (CoPara S) where
+  Hom := Hom
+  id := id
+  comp := comp
+
+variable [Admissible S]
+
+/-- A **2-cell** `F ⟶ G` (Def 4.2): an admissible morphism of coparameters turning `F` into `G`. -/
+@[ext] structure Cell (F G : X ⟶ Y) where
+  /-- The morphism of coparameters — for AC, the simulator. -/
+  r : F.M ⟶ G.M
+  mem : S r
+  comm : F.f ≫ Y.as ◁ r = G.f
+
+/-- The 2-cells between two 1-cells form a category. -/
+instance homCategory (X Y : CoPara S) : Category (X ⟶ Y) where
+  Hom := Cell
+  id F := ⟨𝟙 F.M, S.id_mem _, by simp⟩
+  comp c d := ⟨c.r ≫ d.r, S.comp_mem _ _ c.mem d.mem, by
+    rw [MonoidalCategory.whiskerLeft_comp, ← Category.assoc, c.comm, d.comm]⟩
+
+@[simp] theorem id_r (F : X ⟶ Y) : Cell.r (𝟙 F : F ⟶ F) = 𝟙 F.M := rfl
+
+@[simp] theorem comp_r {F G H : X ⟶ Y} (c : F ⟶ G) (d : G ⟶ H) :
+    Cell.r (c ≫ d) = c.r ≫ d.r := rfl
+
+@[ext] theorem hom_ext {F G : X ⟶ Y} {c d : F ⟶ G} (h : c.r = d.r) : c = d := Cell.ext h
+
+@[simp] theorem id_M (X : CoPara S) : Hom.M (𝟙 X) = 𝟙_ 𝒞 := rfl
+@[simp] theorem id_f (X : CoPara S) : Hom.f (𝟙 X) = (ρ_ X.as).inv := rfl
+@[simp] theorem comp_M (F : X ⟶ Y) (G : Y ⟶ Z) : (F ≫ G).M = G.M ⊗ F.M := rfl
+@[simp] theorem comp_f (F : X ⟶ Y) (G : Y ⟶ Z) :
+    (F ≫ G).f = F.f ≫ G.f ▷ F.M ≫ (α_ Z.as G.M F.M).hom := rfl
+
+/-- `F ◁ c`: whiskering a 2-cell by a 1-cell on the left. -/
+def whiskerLeft (F : X ⟶ Y) {G G' : Y ⟶ Z} (c : G ⟶ G') : F ≫ G ⟶ F ≫ G' :=
+  ⟨c.r ▷ F.M, Admissible.whiskerRight_mem _ _ c.mem, by
+    simp only [comp_f, comp_M, Category.assoc, ← c.comm]
+    monoidal⟩
+
+/-- `c ▷ G`: whiskering a 2-cell by a 1-cell on the right. -/
+def whiskerRight {F F' : X ⟶ Y} (c : F ⟶ F') (G : Y ⟶ Z) : F ≫ G ⟶ F' ≫ G :=
+  ⟨G.M ◁ c.r, Admissible.whiskerLeft_mem _ _ c.mem, by
+    simp only [comp_f, comp_M, Category.assoc, ← c.comm]
+    rw [whisker_exchange_assoc]
+    monoidal⟩
+
+/-- An isomorphism of 1-cells given by a structural isomorphism of coparameters. -/
+def isoOfComm {F G : X ⟶ Y} (e : F.M ≅ G.M) (he : S e.hom) (he' : S e.inv)
+    (h : F.f ≫ Y.as ◁ e.hom = G.f) : F ≅ G where
+  hom := ⟨e.hom, he, h⟩
+  inv := ⟨e.inv, he', by rw [← h]; simp⟩
+  hom_inv_id := hom_ext (by simp)
+  inv_hom_id := hom_ext (by simp)
+
+/-- **coPara is a bicategory** (Hermida–Tennent §2.2, dualised). Its structural 2-cells are the
+structural isomorphisms of `𝒞` on the coparameters, and its coherence laws are those of `𝒞`. -/
+instance instBicategory : Bicategory (CoPara S) where
+  homCategory := homCategory
+  whiskerLeft := whiskerLeft
+  whiskerRight := whiskerRight
+  associator F G H := isoOfComm (α_ H.M G.M F.M).symm
+    (Admissible.associator_inv_mem _ _ _) (Admissible.associator_hom_mem _ _ _)
+    (by simp only [comp_f, comp_M, Category.assoc, Iso.symm_hom]; monoidal)
+  leftUnitor F := isoOfComm (ρ_ F.M) (Admissible.rightUnitor_hom_mem _)
+    (Admissible.rightUnitor_inv_mem _) (by simp only [comp_f, comp_M, id_f, id_M]; monoidal)
+  rightUnitor F := isoOfComm (λ_ F.M) (Admissible.leftUnitor_hom_mem _)
+    (Admissible.leftUnitor_inv_mem _) (by simp only [comp_f, comp_M, id_f, id_M]; monoidal)
+  whiskerLeft_id F G := hom_ext (by simp [whiskerLeft])
+  whiskerLeft_comp F _ _ _ c d := hom_ext (by simp [whiskerLeft])
+  id_whiskerLeft c := hom_ext (by simp [whiskerLeft, isoOfComm])
+  comp_whiskerLeft F G _ _ c := hom_ext (by simp [whiskerLeft, isoOfComm])
+  id_whiskerRight F G := hom_ext (by simp [whiskerRight])
+  comp_whiskerRight c d G := hom_ext (by simp [whiskerRight])
+  whiskerRight_id c := hom_ext (by simp [whiskerRight, isoOfComm])
+  whiskerRight_comp c G H := hom_ext (by simp [whiskerRight, isoOfComm])
+  whisker_assoc F _ _ c H := hom_ext (by simp [whiskerLeft, whiskerRight, isoOfComm])
+  whisker_exchange c d := hom_ext (by simp [whiskerLeft, whiskerRight, whisker_exchange])
+  pentagon F G H K := hom_ext (by simp [whiskerLeft, whiskerRight, isoOfComm])
+  triangle F G := hom_ext (by simp [whiskerLeft, whiskerRight, isoOfComm])
 
 /-- The embedding of `𝒞` (Def 4.3): a morphism with no coparameter. -/
-def ofHom (π : 𝒞.Hom X Y) : Hom 𝒞 X Y := ⟨𝒞.tensorUnit, 𝒞.comp π (𝒞.rightUnitor Y).inv⟩
+def ofHom {A B : 𝒞} (π : A ⟶ B) : of (S := S) A ⟶ of B := ⟨𝟙_ 𝒞, π ≫ (ρ_ B).inv⟩
 
 /-- Act on the output by a morphism of `𝒞`, keeping the coparameter. -/
-def Hom.postcomp (F : Hom 𝒞 X Y) (π : 𝒞.Hom Y Z) : Hom 𝒞 X Z := ⟨F.M, 𝒞.comp F.f (𝒞.whiskerRight π F.M)⟩
+def Hom.postcomp (F : X ⟶ Y) {B : 𝒞} (π : Y.as ⟶ B) : X ⟶ of B := ⟨F.M, F.f ≫ π ▷ F.M⟩
+
+/-- **Acting by the embedding is acting on the output**, up to the unitor of the coparameter. -/
+def compOfHomIso {A B : 𝒞} (F : X ⟶ of A) (π : A ⟶ B) :
+    F ≫ ofHom π ≅ F.postcomp π :=
+  isoOfComm (λ_ F.M) (Admissible.leftUnitor_hom_mem _) (Admissible.leftUnitor_inv_mem _)
+    (by simp only [comp_f, comp_M, ofHom, Hom.postcomp]; monoidal)
 
 /-- Reparametrise: act on the coparameter by a morphism of `𝒞`. -/
-def Hom.reparam (F : Hom 𝒞 X Y) {M' : Obj} (r : 𝒞.Hom F.M M') : Hom 𝒞 X Y :=
-  ⟨M', 𝒞.comp F.f (𝒞.whiskerLeft Y r)⟩
-
-/-- A **2-cell** `F ⇒ G` (Def 4.2): a morphism of coparameters turning `F` into `G`. -/
-structure Cell (F G : Hom 𝒞 X Y) where
-  r : 𝒞.Hom F.M G.M
-  comm : 𝒞.Eqv (𝒞.comp F.f (𝒞.whiskerLeft Y r)) G.f
-
-/-- Two 2-cells are equal when their morphisms of coparameters are. -/
-def Cell.Eqv {F G : Hom 𝒞 X Y} (c d : Cell F G) : Prop := 𝒞.Eqv c.r d.r
-
-/-- The identity 2-cell. -/
-def Cell.id (F : Hom 𝒞 X Y) : Cell F F where
-  r := 𝒞.id F.M
-  comm := SetoidCat.Eqv.trans (SetoidCat.Eqv.comp_right F.f (𝒞.whiskerLeft_id Y F.M)) (𝒞.comp_id F.f)
-
-/-- Vertical composition of 2-cells. -/
-def Cell.vcomp {F G H : Hom 𝒞 X Y} (c : Cell F G) (d : Cell G H) : Cell F H where
-  r := 𝒞.comp c.r d.r
-  comm :=
-    (SetoidCat.Eqv.comp_right _ (𝒞.whiskerLeft_comp Y c.r d.r)).trans <|
-      (SetoidCat.Eqv.assoc_left c.comm).trans d.comm
+def Hom.reparam (F : X ⟶ Y) {M' : 𝒞} (r : F.M ⟶ M') : X ⟶ Y := ⟨M', F.f ≫ Y.as ◁ r⟩
 
 /-- The tautological 2-cell into a reparametrisation. -/
-def Cell.toReparam (F : Hom 𝒞 X Y) {M' : Obj} (r : 𝒞.Hom F.M M') : Cell F (F.reparam r) where
-  r := r
-  comm := SetoidCat.Eqv.refl _ _
+def Cell.toReparam (F : X ⟶ Y) {M' : 𝒞} (r : F.M ⟶ M') (hr : S r) : F ⟶ F.reparam r :=
+  ⟨r, hr, rfl⟩
 
-open SetoidCat in
-/-- Whiskering a 2-cell by a 1-cell on the right: `c ▷ G : F ; G ⇒ F' ; G`. -/
-def Cell.whiskerRight {F F' : Hom 𝒞 X Y} (c : Cell F F') (G : Hom 𝒞 Y Z) :
-    Cell (comp F G) (comp F' G) where
-  r := 𝒞.whiskerLeft G.M c.r
-  comm := by
-    let a := (𝒞.associator Z G.M F.M).hom
-    let a' := (𝒞.associator Z G.M F'.M).hom
-    calc 𝒞.Eqv (𝒞.comp (𝒞.comp F.f (𝒞.comp (𝒞.whiskerRight G.f F.M) a))
-            (𝒞.whiskerLeft Z (𝒞.whiskerLeft G.M c.r)))
-          (𝒞.comp F.f (𝒞.comp (𝒞.whiskerRight G.f F.M)
-            (𝒞.comp a (𝒞.whiskerLeft Z (𝒞.whiskerLeft G.M c.r))))) :=
-          Eqv.trans (𝒞.assoc _ _ _) (Eqv.comp_right _ (𝒞.assoc _ _ _))
-      𝒞.Eqv _ (𝒞.comp F.f (𝒞.comp (𝒞.whiskerRight G.f F.M)
-            (𝒞.comp (𝒞.whiskerLeft (𝒞.tensorObj Z G.M) c.r) a'))) :=
-          Eqv.comp_right _ (Eqv.comp_right _
-            (Eqv.symm (𝒞.associator_naturality_right Z G.M c.r)))
-      𝒞.Eqv _ (𝒞.comp F.f (𝒞.comp (𝒞.comp (𝒞.whiskerLeft Y c.r) (𝒞.whiskerRight G.f F'.M)) a')) :=
-          Eqv.comp_right _ (Eqv.assoc_left (Eqv.symm (𝒞.whisker_exchange G.f c.r)))
-      𝒞.Eqv _ (𝒞.comp (𝒞.comp F.f (𝒞.whiskerLeft Y c.r)) (𝒞.comp (𝒞.whiskerRight G.f F'.M) a')) :=
-          Eqv.trans (Eqv.comp_right _ (𝒞.assoc _ _ _)) (Eqv.symm (𝒞.assoc _ _ _))
-      𝒞.Eqv _ _ := Eqv.comp_left c.comm _
+/-- **Blocking is invariant under 2-cells** (the well-definedness argument of Hermida–Tennent,
+Thm 2.7, dualised). If blocking the coparameters by `βF`, `βG` is natural along a 2-cell `c`, then
+`F` and `G` agree once their coparameters are blocked. For AC: a perfect simulator that commutes
+with blocking turns security into availability. -/
+theorem Cell.block {F G : X ⟶ Y} (c : F ⟶ G) {B : 𝒞} (βF : F.M ⟶ B) (βG : G.M ⟶ B)
+    (h : c.r ≫ βG = βF) : F.f ≫ Y.as ◁ βF = G.f ≫ Y.as ◁ βG := by
+  rw [← c.comm, ← h, MonoidalCategory.whiskerLeft_comp, Category.assoc]
 
-open SetoidCat in
-/-- Whiskering a 2-cell by a 1-cell on the left: `F ◁ c : F ; G ⇒ F ; G'`. -/
-def Cell.whiskerLeft (F : Hom 𝒞 X Y) {G G' : Hom 𝒞 Y Z} (c : Cell G G') :
-    Cell (comp F G) (comp F G') where
-  r := 𝒞.whiskerRight c.r F.M
-  comm := by
-    let a := (𝒞.associator Z G.M F.M).hom
-    let a' := (𝒞.associator Z G'.M F.M).hom
-    calc 𝒞.Eqv (𝒞.comp (𝒞.comp F.f (𝒞.comp (𝒞.whiskerRight G.f F.M) a))
-            (𝒞.whiskerLeft Z (𝒞.whiskerRight c.r F.M)))
-          (𝒞.comp F.f (𝒞.comp (𝒞.whiskerRight G.f F.M)
-            (𝒞.comp a (𝒞.whiskerLeft Z (𝒞.whiskerRight c.r F.M))))) :=
-          Eqv.trans (𝒞.assoc _ _ _) (Eqv.comp_right _ (𝒞.assoc _ _ _))
-      𝒞.Eqv _ (𝒞.comp F.f (𝒞.comp (𝒞.whiskerRight G.f F.M)
-            (𝒞.comp (𝒞.whiskerRight (𝒞.whiskerLeft Z c.r) F.M) a'))) :=
-          Eqv.comp_right _ (Eqv.comp_right _
-            (Eqv.symm (𝒞.associator_naturality_middle Z c.r F.M)))
-      𝒞.Eqv _ (𝒞.comp F.f (𝒞.comp (𝒞.whiskerRight (𝒞.comp G.f (𝒞.whiskerLeft Z c.r)) F.M) a')) :=
-          Eqv.comp_right _ (Eqv.assoc_left (Eqv.symm (𝒞.comp_whiskerRight _ _ _)))
-      𝒞.Eqv _ _ := Eqv.comp_right _ (Eqv.comp_left (𝒞.whiskerRight_congr _ c.comm) _)
+end CoPara
+
+/-! ## ε-2-cells -/
+
+/-- An **observational** monoidal category: a verdict object, and the probability that a closed
+verdict says yes. For AC, `obs` of `Sys C` (Def 3.1). -/
+class Observational (𝒞 : Type u) [Category.{v} 𝒞] [MonoidalCategory 𝒞] where
+  /-- The verdict object. -/
+  V : 𝒞
+  /-- The probability of acceptance. -/
+  obs : (𝟙_ 𝒞 ⟶ V) → ℝ
+
+namespace Observational
+
+variable [Observational 𝒞]
+
+/-- **Distance** (Def 3.5) between two states of `P`, as seen by the distinguisher `D`. -/
+def dist {P : 𝒞} (D : P ⟶ V) (f g : 𝟙_ 𝒞 ⟶ P) : ℝ := |obs (f ≫ D) - obs (g ≫ D)|
+
+/-- States are **separated** by distinguishers: what no distinguisher tells apart is equal. -/
+class Separated (𝒞 : Type u) [Category.{v} 𝒞] [MonoidalCategory 𝒞] [Observational 𝒞] : Prop where
+  ext : ∀ {P : 𝒞} {f g : 𝟙_ 𝒞 ⟶ P}, (∀ D : P ⟶ V, obs (f ≫ D) = obs (g ≫ D)) → f = g
+
+end Observational
+
+namespace CoPara
+
+open Observational
+
+variable [Observational 𝒞] {S} [Admissible S] {H : 𝒞}
+
+/-- An **ε-2-cell** `F ⟶_ε G` (Def 4.4) between states `F G : 𝟙 ⟶ H` of coPara: an admissible
+morphism of coparameters `r` such that `F ; (H ◁ r)` and `G` are `ε(D)`-close for every
+distinguisher `D`. -/
+def ApproxCell (F G : of (S := S) (𝟙_ 𝒞) ⟶ of H) (r : F.M ⟶ G.M) (ε : (H ⊗ G.M ⟶ V) → ℝ) : Prop :=
+  S r ∧ ∀ D, dist D (F.f ≫ H ◁ r) G.f ≤ ε D
+
+/-- Every 2-cell is an ε-2-cell, with no error. -/
+theorem Cell.approx {F G : of (S := S) (𝟙_ 𝒞) ⟶ of H} (c : F ⟶ G) : ApproxCell F G c.r (fun _ => 0) :=
+  ⟨c.mem, fun D => by simp [dist, c.comm]⟩
+
+/-- **An ε-2-cell with no error is a 2-cell**, when distinguishers separate states. -/
+def ApproxCell.cell [Separated 𝒞] {F G : of (S := S) (𝟙_ 𝒞) ⟶ of H} {r : F.M ⟶ G.M}
+    (h : ApproxCell F G r (fun _ => 0)) : F ⟶ G :=
+  ⟨r, h.1, Separated.ext fun D => by
+    have := le_antisymm (h.2 D) (abs_nonneg _)
+    rwa [dist, abs_eq_zero, sub_eq_zero] at this⟩
 
 end CoPara
 
