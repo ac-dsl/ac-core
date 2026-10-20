@@ -1,6 +1,8 @@
 /-
 # §5′ The categorical reading of security
 
+*The definitions used here are in `AC/Security/Defs.lean`; this file is their theory.*
+
 `SysQ C` is `Sys C` up to `≈`: a symmetric monoidal category in Mathlib's sense. It is
 observational, and its states are separated by distinguishers. Over it, `coPara_S(SysQ C)` is a
 bicategory, and
@@ -12,10 +14,9 @@ bicategory, and
 * **availability is an ε-2-cell between blocked worlds** (`available_iff_approxCell`);
 * admissible simulators are closed under what `seq` and `par` do to them.
 
-The raw definitions of `AC/Security.lean` are what proofs use; this file says what they mean.
+The raw definitions of `AC/Security/Defs.lean` are what proofs use; this file says what they mean.
 -/
-import AC.Security
-import AC.Quotient
+import AC.Security.Compose
 import AC.CoPara
 
 universe v u
@@ -28,16 +29,6 @@ open CategoryTheory MonoidalCategory
 
 variable {C : Type u} [Category.{v} C] [MonoidalCategory C] [SymmetricCategory C] [Model C]
 variable {P Q : Interface C}
-
-variable (C) in
-/-- **`Sys C` up to `≈`**, as a symmetric monoidal category in Mathlib's sense. -/
-abbrev SysQ := (Sys C).Q
-
-/-- An interface as an object of `SysQ C`. -/
-abbrev Interface.q (P : Interface C) : SysQ C := SetoidSMC.Q.of P
-
-/-- A converter as a morphism of `SysQ C`. -/
-abbrev Converter.q (α : Converter P Q) : P.q ⟶ Q.q := SetoidSMC.Q.hom (𝒞 := Sys C) α
 
 theorem Converter.q_eq_q {α β : Converter P Q} : α.q = β.q ↔ α ≈ β := SetoidSMC.Q.hom_eq_hom
 
@@ -53,11 +44,6 @@ theorem Converter.q_surjective (f : P.q ⟶ Q.q) : ∃ α : Converter P Q, α.q 
 @[simp] theorem Converter.q_parL {S : Interface C} (α : Converter P Q) :
     (α.parL S).q = α.q ▷ S.q := rfl
 
-/-- `SysQ C` is observational: its verdict object is `𝕍`, and `obs` descends to classes. -/
-noncomputable instance : Observational (SysQ C) where
-  V := (Interface.verdict (C := C)).q
-  obs := Quotient.lift (fun W => obs W) (fun _ _ h => obs_congr h)
-
 theorem Observational.dist_q (D : Converter P Interface.verdict) (W W' : Converter Interface.empty P) :
     Observational.dist (𝒞 := SysQ C) D.q W.q W'.q = AC.dist D W W' := rfl
 
@@ -71,14 +57,6 @@ instance : Observational.Separated (SysQ C) where
 /-! ## Resources as 1-cells of coPara -/
 
 variable {S : MorphismProperty (SysQ C)} [Admissible S]
-
-/-- The state `𝟙 = ∅` of coPara over `SysQ C`. -/
-abbrev CoPara.unit : CoPara S := CoPara.of (𝟙_ (SysQ C))
-
-/-- A resource with honest interface `H` and adversarial interface `E`, as a 1-cell `∅ ⟶ H` of
-`coPara_S(SysQ C)` with coparameter `E`. -/
-def Resource.bar {H E : Interface C} (R : Converter Interface.empty (H ⊕ᵢ E)) :
-    (CoPara.unit : CoPara S) ⟶ CoPara.of H.q := ⟨E.q, R.q⟩
 
 variable {HR ER HF EF Z : Interface C}
 

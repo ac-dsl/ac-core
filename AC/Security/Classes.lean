@@ -1,6 +1,8 @@
 /-
 # §6 Restricted distinguishers
 
+*The definitions used here are in `AC/Security/Defs.lean`; this file is their theory.*
+
 Security against a **class** `𝒟` of distinguishers — for instance the efficient ones — needs no new
 definition. Errors are already functions of the distinguisher (D-20), and a distance is at most `1`,
 so "ε-close for every `D ∈ 𝒟`" is the error function that is `ε` on `𝒟` and `1` elsewhere
@@ -13,7 +15,7 @@ absorbing the other component's world. These closure hypotheses are exactly wher
 notion enters — "an efficient distinguisher composed with an efficient system is efficient" — and an
 instance package (classical, quantum) discharges them for its own notion of efficiency.
 -/
-import AC.Security
+import AC.Security.Compose
 
 universe v u
 
@@ -23,12 +25,6 @@ open CategoryTheory MonoidalCategory
 
 variable {C : Type u} [Category.{v} C] [MonoidalCategory C] [SymmetricCategory C] [Model C]
 variable {P : Interface C}
-
-open Classical in
-/-- The error `ε` on the class `𝒟`, and the trivial error `1` outside it. -/
-noncomputable def restrictErr (𝒟 : Converter P Interface.verdict → Prop)
-    (ε : Converter P Interface.verdict → ℝ) : Converter P Interface.verdict → ℝ :=
-  fun D => if 𝒟 D then ε D else 1
 
 /-- A bound by a restricted error is a bound on the class, for anything bounded by `1`. -/
 theorem le_restrictErr_iff {𝒟 : Converter P Interface.verdict → Prop}
@@ -40,16 +36,6 @@ theorem le_restrictErr_iff {𝒟 : Converter P Interface.verdict → Prop}
   · simpa [restrictErr, hD] using hf D
 
 variable {HR ER HF EF Z : Interface C}
-
-/-- **Construction against classes of distinguishers**: availability against `𝒟a`, security
-against `𝒟s`. -/
-def ConstructsAgainst (𝒟a : Converter (HF ⊕ᵢ Z) Interface.verdict → Prop)
-    (𝒟s : Converter (HF ⊕ᵢ ER) Interface.verdict → Prop)
-    (R : Converter Interface.empty (HR ⊕ᵢ ER)) (π : Converter HR HF)
-    (F : Converter Interface.empty (HF ⊕ᵢ EF)) (βR : Converter ER Z) (βF : Converter EF Z)
-    (σ : Converter EF ER) (εa : Converter (HF ⊕ᵢ Z) Interface.verdict → ℝ)
-    (εs : Converter (HF ⊕ᵢ ER) Interface.verdict → ℝ) : Prop :=
-  Constructs R π F βR βF σ (restrictErr 𝒟a εa) (restrictErr 𝒟s εs)
 
 /-- Unfolded: the bounds hold for the distinguishers of the classes. -/
 theorem constructsAgainst_iff {𝒟a : Converter (HF ⊕ᵢ Z) Interface.verdict → Prop}

@@ -1,9 +1,11 @@
 /-
 # §5 Security and availability
 
+*The definitions used here are in `AC/Security/Defs.lean`; this file is their theory.*
+
 Everything here lives in `coPara(Sys C)`, in the hom-category of 1-cells `∅ ⟶ H` — resources with
 honest interface `H` and adversarial interface their coparameter. The definitions are stated on raw
-converters, the form proofs use; `AC/Categorical.lean` proves that they are the categorical notions
+converters, the form proofs use; `AC/Security/Categorical.lean` proves that they are the categorical notions
 below.
 
 **The data of a construction statement.**
@@ -33,7 +35,7 @@ advantage of an explicit reduction built from `D`.
 Composition (`seq`) is whiskering then vertical composition of ε-2-cells; each step's error is
 evaluated at the distinguisher with the other step's converter absorbed.
 -/
-import AC.Pair
+import AC.Security.Pair
 
 universe v u
 
@@ -96,32 +98,9 @@ theorem equiv_of_dist {W W' : Converter Interface.empty Q}
 
 The definitions are stated on raw converters, the form every proof works with. Their categorical
 reading — security is an ε-2-cell of `coPara(Sys C)`, availability an ε-commuting cospan of blocking
-2-cells — is proved in `AC/Categorical.lean` (`secure_iff_approxCell`, `available_iff_approxCell`). -/
+2-cells — is proved in `AC/Security/Categorical.lean` (`secure_iff_approxCell`, `available_iff_approxCell`). -/
 
 variable {HR ER HF EF Z : Interface C}
-
-/-- **Security** (Def 5.1): the simulator `σ` makes the ideal world `F ; (HF ◁ σ)` and the real world
-`R ; (π ▷ ER)` `ε(D)`-close for every distinguisher `D`. -/
-def Secure (R : Converter Interface.empty (HR ⊕ᵢ ER)) (π : Converter HR HF)
-    (F : Converter Interface.empty (HF ⊕ᵢ EF)) (σ : Converter EF ER)
-    (ε : Converter (HF ⊕ᵢ ER) Interface.verdict → ℝ) : Prop :=
-  ∀ D, dist D (F.comp (Converter.parR HF σ)) (R.comp (π.parL ER)) ≤ ε D
-
-/-- **Availability** (Def 5.2): with nobody attacking — the adversarial ports of both worlds blocked
-into `Z` — the real and the ideal world are ε-close. -/
-def Available (R : Converter Interface.empty (HR ⊕ᵢ ER)) (π : Converter HR HF)
-    (F : Converter Interface.empty (HF ⊕ᵢ EF)) (βR : Converter ER Z) (βF : Converter EF Z)
-    (ε : Converter (HF ⊕ᵢ Z) Interface.verdict → ℝ) : Prop :=
-  ∀ D, dist D ((R.comp (π.parL ER)).comp (Converter.parR HF βR)) (F.comp (Converter.parR HF βF)) ≤ ε D
-
-/-- **Construction** (Def 5.3): `π` constructs `F` from `R`, with simulator `σ` and blocking
-converters `βR`, `βF`, within errors `εa` (availability) and `εs` (security). -/
-structure Constructs (R : Converter Interface.empty (HR ⊕ᵢ ER)) (π : Converter HR HF)
-    (F : Converter Interface.empty (HF ⊕ᵢ EF)) (βR : Converter ER Z) (βF : Converter EF Z)
-    (σ : Converter EF ER) (εa : Converter (HF ⊕ᵢ Z) Interface.verdict → ℝ)
-    (εs : Converter (HF ⊕ᵢ ER) Interface.verdict → ℝ) : Prop where
-  availability : Available R π F βR βF εa
-  security : Secure R π F σ εs
 
 /-- Unfolded security: what a proof of security has to show. -/
 theorem secure_iff {R : Converter Interface.empty (HR ⊕ᵢ ER)} {π : Converter HR HF}

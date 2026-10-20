@@ -1,6 +1,8 @@
 /-
 # Relays: the structure of `⊕` as converters
 
+*The definitions used here are in `AC/System/Defs.lean`; this file is their theory.*
+
 A **relabelling** `m : Relabel P Q` realises each port of `Q` as a port of `P` asking and answering
 the same objects. Its **relay** `Converter.relay m : P ⟶ Q` passes each question at `j` straight to
 `m.f j`: no state, no computation. The associator, unitors and braiding of `⊕` are relays of the
@@ -13,7 +15,7 @@ Two facts make relays easy to reason about:
 * relays compose as their relabellings do (`relayRelayIso`), so every coherence law between
   structural maps comes down to an equation between functions on ports.
 -/
-import AC.Par
+import AC.System.Par
 
 universe v u
 
@@ -23,14 +25,6 @@ open CategoryTheory MonoidalCategory
 
 variable {C : Type u} [Category.{v} C] [MonoidalCategory C]
 variable {P P' Q Q' S : Interface C}
-
-/-- A **relabelling**: each port of `Q` is realised by a port of `P` with the same question and
-answer. -/
-structure Relabel (P Q : Interface C) where
-  /-- Which port of `P` realises a port of `Q`. -/
-  f : Q.Port → P.Port
-  hIn : ∀ j, Q.In j = P.In (f j)
-  hOut : ∀ j, Q.Out j = P.Out (f j)
 
 namespace Relabel
 
@@ -182,13 +176,6 @@ def Resource.restrictIdIso (R : Resource P) : Resource.Iso (R.restrict (Relabel.
   step k := by simp
 
 /-! ## Relays -/
-
-/-- The **relay** of a relabelling: pass the question at `j` to `m.f j`, and its answer back. -/
-@[reducible] def Converter.relay (m : Relabel P Q) : Converter P Q where
-  State := 𝟙_ C
-  init := 𝟙 _
-  answer j := .call (m.f j) (𝟙_ C) ((ρ_ (Q.In j)).hom ≫ eqToHom (m.hIn j) ≫ (λ_ _).inv)
-    (.ret ((λ_ _).hom ≫ eqToHom (m.hOut j).symm ≫ (ρ_ (Q.Out j)).inv))
 
 /-- Attaching a relay is restricting. -/
 def attachRelayIso (m : Relabel P Q) (R : Resource P) :

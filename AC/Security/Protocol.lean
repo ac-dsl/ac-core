@@ -1,6 +1,8 @@
 /-
 # §7 Parties and local protocols
 
+*The definitions used here are in `AC/Security/Defs.lean`; this file is their theory.*
+
 `Secure` and `Constructs` accept any converter `π : HR ⟶ HF` as the protocol, so nothing stops one
 honest party from reading another's ports: a converter that wires Alice's input straight to Bob's
 output "constructs" a secure channel from nothing. The composition theorems do not care, but a
@@ -17,7 +19,7 @@ are the general ones plus functoriality of the tensor:
 * `par`: protocols over disjoint parties are local over the union (`tensor` of a `both` *is* `par`);
 * `frame`: the untouched parties run the identity (`tensor_id`).
 -/
-import AC.Security
+import AC.Security.Compose
 
 universe v u
 
@@ -27,28 +29,7 @@ namespace AC
 
 open CategoryTheory MonoidalCategory
 
-/-- A **party structure**: a binary tree whose leaves are the parties. -/
-inductive Parties where
-  | one : Parties
-  | both (p q : Parties) : Parties
-
-/-- The parties of a party structure. -/
-def Parties.Party : Parties → Type
-  | .one => Unit
-  | .both p q => p.Party ⊕ q.Party
-
 variable {C : Type u} [Category.{v} C] [MonoidalCategory C] [SymmetricCategory C] [Model C]
-
-/-- The honest interface of a party structure: each party's interface, side by side. -/
-def Parties.iface : (p : Parties) → (p.Party → Interface C) → Interface C
-  | .one, H => H ()
-  | .both p q, H => p.iface (fun i => H (.inl i)) ⊕ᵢ q.iface (fun i => H (.inr i))
-
-/-- **The converter of a local protocol**: one converter per party, side by side. -/
-def Parties.tensor : (p : Parties) → {H H' : p.Party → Interface C} →
-    (∀ i, Converter (H i) (H' i)) → Converter (p.iface H) (p.iface H')
-  | .one, _, _, π => π ()
-  | .both p q, _, _, π => (p.tensor fun i => π (.inl i)).par (q.tensor fun i => π (.inr i))
 
 /-- Parties over disjoint structures run side by side. -/
 theorem Parties.tensor_both (p q : Parties) {H H' : (Parties.both p q).Party → Interface C}

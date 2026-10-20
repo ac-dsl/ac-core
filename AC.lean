@@ -3,33 +3,34 @@
 
 `doc/core.md` is the literate account of this package, spliced verbatim from these sources.
 
-* §0 `AC.Model` — the model `C`: symmetric monoidal, affine, registers, acceptance.
-* §1–2 `AC.Prog`, `AC.Converter`, `AC.Laws`, `AC.Par`, `AC.Relabel` — interfaces, finite
-  programs, resources as Mealy machines over `C`, converters, simulations, side-by-side
-  composition, relays.
-* §3 `AC.Equiv`, `AC.SetoidSMC`, `AC.Sys`, `AC.Quotient` — observation, distance, contextual
-  equivalence; `Sys C`, the symmetric monoidal category (enriched in setoids) of interfaces and
-  converters, and its quotient, a Mathlib `SymmetricCategory`.
-* §4 `AC.CoPara` — `coPara_S(𝒞)` as a Mathlib `Bicategory`, for admissible simulators `S`;
-  blocking; ε-2-cells.
-* §5 `AC.Pair`, `AC.Security`, `AC.Categorical` — security and availability; `refl`, `seq`, `par`,
-  `frame`; their reading as (ε-)2-cells of `coPara_S(Sys C)`; availability from security.
-* §6 `AC.Classes` — restricted classes of distinguishers.
-* §7 `AC.Protocol` — parties and local protocols.
+**To read the definitions, read the `Defs` files**; the other files are their theory.
+
+| layer | definitions | theory |
+|---|---|---|
+| §0 the model | `AC/Model.lean` | — |
+| §1–3 systems | `AC/System/Defs.lean` | `AC/System/*.lean` |
+| §3 setoid-enriched SMCs, quotient | `AC/SetoidSMC.lean` | `AC/Quotient.lean` |
+| §3 `Sys C` | `AC/Sys.lean` (the theorem) | `AC/Sys/Lemmas.lean` |
+| §4 coPara | `AC/CoPara/Defs.lean` | `AC/CoPara.lean` (the bicategory) |
+| §5–7 security | `AC/Security/Defs.lean` | `AC/Security/*.lean` |
 -/
 import AC.Model
-import AC.Prog
-import AC.Converter
-import AC.Laws
-import AC.Par
-import AC.Relabel
-import AC.Equiv
+import AC.System.Defs
+import AC.System.Prog
+import AC.System.Converter
+import AC.System.Laws
+import AC.System.Par
+import AC.System.Relabel
+import AC.System.Equiv
 import AC.SetoidSMC
+import AC.Sys.Lemmas
 import AC.Sys
-import AC.CoPara
-import AC.Pair
-import AC.Security
 import AC.Quotient
-import AC.Categorical
-import AC.Classes
-import AC.Protocol
+import AC.CoPara.Defs
+import AC.CoPara
+import AC.Security.Defs
+import AC.Security.Pair
+import AC.Security.Compose
+import AC.Security.Categorical
+import AC.Security.Classes
+import AC.Security.Protocol

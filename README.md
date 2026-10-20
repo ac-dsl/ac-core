@@ -7,6 +7,10 @@ instances are separate packages built on it.
 **Read [`doc/core.md`](doc/core.md)**: the literate account of the core — every definition and
 theorem spliced verbatim from the sources, with proofs elided — written as the basis of a paper.
 
+**To read the definitions, read the `Defs` files** (`AC/System/Defs.lean`, `AC/CoPara/Defs.lean`,
+`AC/Security/Defs.lean`, plus `AC/Model.lean`, `AC/SetoidSMC.lean`, `AC/Sys.lean`); every other file
+is the theory of one of them. `AC.lean` has the map.
+
 ## What it states
 
 | § | Statement | Lean |

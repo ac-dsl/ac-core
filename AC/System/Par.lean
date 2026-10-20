@@ -1,6 +1,8 @@
 /-
 # §2 Converters side by side
 
+*The definitions used here are in `AC/System/Defs.lean`; this file is their theory.*
+
 `α ‖ β` (`Converter.par`) is `α` on the left half with the right half passed through, then `β` on the
 right half with the left half passed through (`parL`, `parR`). The two never talk to each other:
 whatever coordination there is goes through the resource they are attached to.
@@ -13,7 +15,7 @@ question needs the braiding — once when the question comes in, once when the a
 is the one place the core uses the symmetry of `C`, and commutation (`commuteIso`) is the one law
 that needs it to be symmetric.
 -/
-import AC.Laws
+import AC.System.Laws
 import Mathlib.CategoryTheory.Monoidal.CoherenceLemmas
 
 universe v u
@@ -57,10 +59,6 @@ theorem bystander_conj {A B S : C} (E : C) (f : A ⊗ S ⟶ B ⊗ S) :
     simp
   rw [hl, hr]
   simp
-
-/-- Pass the question at `i` straight through, carrying `T` past it. -/
-def Prog.pass (i : P.Port) (T : C) : Prog P (P.In i ⊗ T) (P.Out i ⊗ T) :=
-  .call i T (β_ (P.In i) T).hom (.ret (β_ (P.Out i) T).inv)
 
 theorem run_pass (R : Resource P) (i : P.Port) (T : C) :
     run R (Prog.pass i T) =
@@ -136,29 +134,6 @@ section par
 
 variable [BraidedCategory C]
 
-/-- `α` on the left half; questions on the right half pass straight through. -/
-@[reducible] def Converter.parL (α : Converter P Q) (P' : Interface C) :
-    Converter (P ⊕ᵢ P') (Q ⊕ᵢ P') where
-  State := α.State
-  init := α.init
-  answer
-    | .inl j => (α.answer j).embedL
-    | .inr i => Prog.pass (P := P ⊕ᵢ P') (.inr i) α.State
-
-/-- `β` on the right half; questions on the left half pass straight through. -/
-@[reducible] def Converter.parR (Q : Interface C) (β : Converter P' Q') :
-    Converter (Q ⊕ᵢ P') (Q ⊕ᵢ Q') where
-  State := β.State
-  init := β.init
-  answer
-    | .inl j => Prog.pass (P := Q ⊕ᵢ P') (.inl j) β.State
-    | .inr i => (β.answer i).embedR
-
-/-- **Side by side.** -/
-@[reducible] def Converter.par (α : Converter P Q) (β : Converter P' Q') :
-    Converter (P ⊕ᵢ P') (Q ⊕ᵢ Q') :=
-  (α.parL P').comp (Converter.parR Q β)
-
 variable (α : Converter P Q) (β : Converter P' Q')
 
 @[simp] theorem parL_answer_inl (j : Q.Port) : (α.parL P').answer (.inl j) = (α.answer j).embedL := rfl
@@ -200,7 +175,6 @@ def parRRestrictR (R : Resource (Q ⊕ᵢ P')) :
   step i := by simp [run_embedR]
 
 /-! ### The laws of each half -/
-
 
 /-- A pass-through respects any map of what it carries. -/
 theorem run_pass_hom {P₀ : Interface C} (R : Resource P₀) (i : P₀.Port) {T T' : C}
@@ -393,7 +367,6 @@ def idParIso (P : Interface C) (β : Converter P' Q') :
     Converter.Iso ((Converter.id P).par β) (Converter.parR P β) :=
   ((parLIdIso P P').comp_left (Converter.parR P β)).trans (Converter.idCompIso _)
 
-
 /-- Stacking two converters that act on the left half only (A2). -/
 def compParIdIso (α : Converter P Q) (α' : Converter Q M) (β : Converter P' Q') :
     Converter.Iso ((α.par β).comp (α'.par (Converter.id Q'))) ((α.comp α').par β) :=
@@ -436,6 +409,5 @@ def interchangeIso (α : Converter P Q) (α' : Converter Q M) (β : Converter P'
     Converter.Iso.comp (parLCompIso α α' P').symm (parRCompIso β β' M).symm
 
 end symmetric
-
 
 end AC

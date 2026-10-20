@@ -1,6 +1,8 @@
 /-
 # §2 Converters
 
+*The definitions used here are in `AC/System/Defs.lean`; this file is their theory.*
+
 A **converter** (Def 2.3) with inside `P` and outside `Q` is a Mealy machine whose steps are not
 morphisms of `C` but finite programs over `P`: a state, its preparation, and for each outside port a
 program over the inside that answers it.
@@ -16,7 +18,7 @@ which evaluate to morphisms: it *is* a resource on `P` (`Converter.toRes`, `Reso
 stacking a converter on it is attaching it (`toRes_comp`). In the system category of `AC/Sys.lean` a
 resource is therefore just a morphism out of the unit.
 -/
-import AC.Prog
+import AC.System.Prog
 
 universe v u
 
@@ -26,16 +28,6 @@ open CategoryTheory MonoidalCategory
 
 variable {C : Type u} [Category.{v} C] [MonoidalCategory C]
 variable {P Q S U : Interface C}
-
-/-- **Converter** (Def 2.3) with inside face `P` and outside face `Q`: a state, its preparation, and
-for each outside question a finite program over the inside that answers it. -/
-structure Converter (P Q : Interface C) where
-  /-- The converter's own memory. -/
-  State : C
-  /-- State preparation, up front — a protocol's keys, a simulator's own. -/
-  init : 𝟙_ C ⟶ State
-  /-- Answer the outside question at port `j` by asking the inside. -/
-  answer : ∀ j, Prog P (Q.In j ⊗ State) (Q.Out j ⊗ State)
 
 /-- `αR`: attach `α` to `R`. The state is the pair; an outside question runs `α`'s program, and each
 question that program asks is answered by `R`. The resource's state is prepared first. -/
@@ -48,19 +40,6 @@ question that program asks is answered by `R`. The resource's state is prepared 
 theorem attach_step (α : Converter P Q) (R : Resource P) (j : Q.Port) :
     (attach α R).step j = (α_ (Q.In j) α.State R.State).inv ≫ run R (α.answer j) ≫
       (α_ (Q.Out j) α.State R.State).hom := rfl
-
-/-- Substitute the programs `σ` for the questions a program asks of `Q`, threading their state `T`
-alongside on the right. -/
-def subst {T : C} (σ : ∀ j, Prog P (Q.In j ⊗ T) (Q.Out j ⊗ T)) :
-    {A B : C} → Prog Q A B → Prog P (A ⊗ T) (B ⊗ T)
-  | _, _, .ret f => .ret (f ▷ T)
-  | _, _, .call j X pre k =>
-      (((σ j).whiskerLeft X).precomp ((pre ▷ T) ≫ (α_ X (Q.In j) T).hom)).comp
-        ((subst σ k).precomp (α_ X (Q.Out j) T).inv)
-  | _, _, @Prog.case _ _ _ _ _ _ X inst L R f k =>
-      @Prog.case _ _ _ _ _ _ X inst L (R ⊗ T)
-        ((f ▷ T) ≫ (α_ L (reg C X ⊗ R) T).hom ≫ (L ◁ (α_ (reg C X) R T).hom))
-        (fun x => (subst σ (k x)).precomp (α_ L R T).inv)
 
 /-- **Absorption, for programs.** Running a program with `α`'s answers substituted in, against `R`,
 is running the original program against `α` attached to `R`. -/
@@ -84,21 +63,6 @@ theorem run_subst (α : Converter P Q) (R : Resource P) {A B : C} (p : Prog Q A 
 
 /-! ## Stacking, and the identity -/
 
-/-- The identity converter: pass every question straight through. -/
-@[reducible] def Converter.id (P : Interface C) : Converter P P where
-  State := 𝟙_ C
-  init := 𝟙 _
-  answer i := .call i (𝟙_ C) ((ρ_ (P.In i)).hom ≫ (λ_ (P.In i)).inv)
-    (.ret ((λ_ (P.Out i)).hom ≫ (ρ_ (P.Out i)).inv))
-
-/-- **Stacking** (Def 2.4): `β` on top of `α`, `α`'s outside face becoming `β`'s inside face. `α`'s
-state is prepared first, as it is when `β` is attached to `α` attached to a resource. -/
-@[reducible] def Converter.comp (α : Converter P Q) (β : Converter Q S) : Converter P S where
-  State := β.State ⊗ α.State
-  init := (λ_ (𝟙_ C)).inv ≫ (𝟙_ C ◁ α.init) ≫ (β.init ▷ α.State)
-  answer k := ((subst α.answer (β.answer k)).precomp (α_ (S.In k) β.State α.State).inv).comp
-    (.ret (α_ (S.Out k) β.State α.State).hom)
-
 /-- Running a stack's answer is running the top layer's answer against the bottom layer attached. -/
 theorem run_comp_answer (α : Converter P Q) (β : Converter Q S) (R : Resource P) (k : S.Port) :
     run R ((α.comp β).answer k) =
@@ -109,12 +73,6 @@ theorem run_comp_answer (α : Converter P Q) (β : Converter Q S) (R : Resource 
   simp only [Category.assoc]
 
 /-! ## Resources are converters out of `∅` -/
-
-/-- A converter out of `∅`, read as the resource it is: its programs ask nothing. -/
-@[reducible] def Converter.toRes (W : Converter (Interface.empty (C := C)) P) : Resource P where
-  State := W.State
-  init := W.init
-  step i := (W.answer i).eval
 
 /-- A resource, as a converter out of `∅`: each step is a program that asks nothing. -/
 @[reducible] def Resource.toConv (R : Resource P) : Converter (Interface.empty (C := C)) P where

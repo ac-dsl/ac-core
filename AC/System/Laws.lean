@@ -1,20 +1,22 @@
 /-
 # §2 Simulations, and the laws of stacking
 
+*The definitions used here are in `AC/System/Defs.lean`; this file is their theory.*
+
 A **simulation** (Def 2.5) of one machine by another is a map of states that commutes with
 preparation and with every step — two-sided, since a Mealy machine's state is both an input and an
 output of each step. For resources this is `Resource.Hom`; for converters, `Converter.Hom`, which
 must commute with every answer *whatever resource the answer runs against*.
 
-Simulations are the core's one proof principle: in `AC/Equiv.lean` every simulation gives
+Simulations are the core's one proof principle: in `AC/System/Equiv.lean` every simulation gives
 observational equivalence. Every law of stacking holds up to an invertible one (a *state
 correspondence*, `Converter.Iso`) — the states of the two sides differ by an associator or a unitor,
 never more — and that is how the laws of the system category are proved.
 
 The data assemble into a bicategory (interfaces, converters, simulations) in the style of
-Katis–Sabadini–Walters; it is not formalised as one, and is only used through `AC/Equiv.lean`.
+Katis–Sabadini–Walters; it is not formalised as one, and is only used through `AC/System/Equiv.lean`.
 -/
-import AC.Converter
+import AC.System.Converter
 
 universe v u
 
@@ -134,21 +136,6 @@ def Resource.Iso.under (α : Converter P Q) {R S : Resource P} (h : Resource.Iso
   step := (h.toHom.under α).step
 
 /-! ## Simulations of converters -/
-
-/-- A **simulation** of converter `α` by `β` (Def 2.5): a map of states that commutes with
-preparation and with every answer, whatever resource the answer runs against. -/
-structure Converter.Hom (α β : Converter P Q) where
-  h : α.State ⟶ β.State
-  init : α.init ≫ h = β.init
-  answer : ∀ (R : Resource P) (j : Q.Port), run R (α.answer j) ≫ ((Q.Out j ◁ h) ▷ R.State) =
-    ((Q.In j ◁ h) ▷ R.State) ≫ run R (β.answer j)
-
-/-- A **state correspondence** between converters: an invertible simulation. -/
-structure Converter.Iso (α β : Converter P Q) where
-  e : α.State ≅ β.State
-  init : α.init ≫ e.hom = β.init
-  answer : ∀ (R : Resource P) (j : Q.Port), run R (α.answer j) ≫ ((Q.Out j ◁ e.hom) ▷ R.State) =
-    ((Q.In j ◁ e.hom) ▷ R.State) ≫ run R (β.answer j)
 
 /-- A state correspondence is a simulation. -/
 def Converter.Iso.toHom {α β : Converter P Q} (h : Converter.Iso α β) : Converter.Hom α β where

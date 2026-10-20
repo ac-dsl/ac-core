@@ -1,6 +1,8 @@
 /-
 # Resources side by side
 
+*The definitions used here are in `AC/Security/Defs.lean`; this file is their theory.*
+
 `pair X X'` (`[X, X']`) puts two resources side by side and groups their ports by role: honest with
 honest, adversarial with adversarial. In `coPara(Sys C)` it is the tensor of the two 1-cells: their
 tensor in `Sys C` followed by the middle-four interchange of `⊕` (a relay).
@@ -12,7 +14,7 @@ tensor in `Sys C` followed by the middle-four interchange of `⊕` (a relay).
 * **A converter on one port group acts on its component** (`pair_actHL`, …): four naturality squares
   of the middle-four interchange, proved like those of `AC/Sys.lean`.
 -/
-import AC.Sys
+import AC.Security.Defs
 
 universe v u
 
@@ -25,25 +27,6 @@ variable {C : Type u} [Category.{v} C] [MonoidalCategory C]
 section braided
 
 variable [BraidedCategory C]
-
-/-- The middle-four interchange of `⊕`. -/
-@[reducible] def Relabel.mid (H E H' E' : Interface C) :
-    Relabel ((H ⊕ᵢ E) ⊕ᵢ (H' ⊕ᵢ E')) ((H ⊕ᵢ H') ⊕ᵢ (E ⊕ᵢ E')) where
-  f
-    | .inl (.inl h) => .inl (.inl h)
-    | .inl (.inr h') => .inr (.inl h')
-    | .inr (.inl e) => .inl (.inr e)
-    | .inr (.inr e') => .inr (.inr e')
-  hIn
-    | .inl (.inl _) => rfl
-    | .inl (.inr _) => rfl
-    | .inr (.inl _) => rfl
-    | .inr (.inr _) => rfl
-  hOut
-    | .inl (.inl _) => rfl
-    | .inl (.inr _) => rfl
-    | .inr (.inl _) => rfl
-    | .inr (.inr _) => rfl
 
 def natRightUnitorInv {P Q : Interface C} (W : Converter P Q) :
     Converter.Iso (W.relabelOut (Relabel.rightUnitorInv Q))
@@ -104,27 +87,6 @@ section closed
 
 variable [SymmetricCategory C] [Model C]
 variable {H E H' E' K F : Interface C}
-
-/-- **`[X, X']`**: two resources side by side, honest ports with honest ports, adversarial ports
-with adversarial ports. -/
-def Converter.pair (X : Converter Interface.empty (H ⊕ᵢ E))
-    (X' : Converter Interface.empty (H' ⊕ᵢ E')) :
-    Converter Interface.empty ((H ⊕ᵢ H') ⊕ᵢ (E ⊕ᵢ E')) :=
-  (((Converter.relay (Relabel.leftUnitorInv Interface.empty)).comp (X.parL Interface.empty)).comp
-    (Converter.parR (H ⊕ᵢ E) X')).comp (Converter.relay (Relabel.mid H E H' E'))
-
-/-- The right component, absorbed: a converter that runs `W'` itself beside what it is attached
-to. -/
-def Converter.absorbR (W' : Converter Interface.empty (H' ⊕ᵢ E')) (H E : Interface C) :
-    Converter (H ⊕ᵢ E) ((H ⊕ᵢ H') ⊕ᵢ (E ⊕ᵢ E')) :=
-  ((Converter.relay (Relabel.rightUnitorInv (H ⊕ᵢ E))).comp (Converter.parR (H ⊕ᵢ E) W')).comp
-    (Converter.relay (Relabel.mid H E H' E'))
-
-/-- The left component, absorbed. -/
-def Converter.absorbL (W : Converter Interface.empty (H ⊕ᵢ E)) (H' E' : Interface C) :
-    Converter (H' ⊕ᵢ E') ((H ⊕ᵢ H') ⊕ᵢ (E ⊕ᵢ E')) :=
-  ((Converter.relay (Relabel.leftUnitorInv (H' ⊕ᵢ E'))).comp (W.parL (H' ⊕ᵢ E'))).comp
-    (Converter.relay (Relabel.mid H E H' E'))
 
 theorem Converter.Equiv.assoc {P Q S U : Interface C} (f : Converter P Q) (g : Converter Q S)
     (h : Converter S U) : (f.comp g).comp h ≈ f.comp (g.comp h) := (Converter.assocIso f g h).equiv

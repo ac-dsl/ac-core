@@ -1,6 +1,8 @@
 /-
 # §3 Observation, distance, and contextual equivalence
 
+*The definitions used here are in `AC/System/Defs.lean`; this file is their theory.*
+
 * `V` (Def 3.1) is the **verdict interface**: one port, asked with nothing, answering a `Bool`
   register. A **distinguisher** on `P` is a converter `P → V`.
 * `obs W` (Def 3.1) is the probability that a closed system `W : ∅ → V` says `true`: prepare its
@@ -14,7 +16,7 @@
 Thm 3.3 is here: `≈` is an equivalence, every simulation gives it (`Converter.Hom.equiv`), and it is
 a congruence for stacking. Congruence for `‖` is in `AC/Sys.lean`, with the structure of `⊕`.
 -/
-import AC.Relabel
+import AC.System.Relabel
 import Mathlib.Tactic.Linarith
 
 universe v u
@@ -27,25 +29,6 @@ variable {C : Type u} [Category.{v} C] [MonoidalCategory C] [SymmetricCategory C
 variable {P Q S : Interface C}
 
 /-! ## Observation -/
-
-/-- **The verdict interface** (Def 3.1): one port, asked with nothing, answering a verdict. -/
-@[reducible] def Interface.verdict : Interface C where
-  Port := Unit
-  In _ := 𝟙_ C
-  Out _ := reg C Bool
-
-/-- The probability that a closed machine says `true`: prepare its state, ask its one question,
-discard the state, read the verdict. -/
-noncomputable def Resource.obs (R : Resource (Interface.verdict (C := C))) : ℝ :=
-  Accept.prob ((λ_ (𝟙_ C)).inv ≫ (𝟙_ C ◁ R.init) ≫ R.step () ≫
-    (reg C Bool ◁ Affine.discard R.State) ≫ (ρ_ (reg C Bool)).hom)
-
-/-- **Observation** (Def 3.1) of a closed system `W : ∅ → V`. -/
-noncomputable def obs (W : Converter (Interface.empty (C := C)) Interface.verdict) : ℝ := W.toRes.obs
-
-/-- **Distance** (Def 3.5): how well the distinguisher `D` tells `W` from `W'`. -/
-noncomputable def dist (D : Converter P Interface.verdict) (W W' : Converter (Interface.empty (C := C)) P) : ℝ :=
-  |obs (W.comp D) - obs (W'.comp D)|
 
 theorem obs_nonneg (W : Converter (Interface.empty (C := C)) Interface.verdict) : 0 ≤ obs W :=
   Accept.prob_nonneg _
@@ -90,18 +73,6 @@ theorem obs_comp (W : Converter (Interface.empty (C := C)) P) (D : Converter P I
   rw [obs, toRes_comp]
 
 /-! ## Contextual equivalence -/
-
-/-- **Contextual equivalence** (Def 3.2): no closed context — a resource `W` underneath, a
-distinguisher `D` on top, and a side interface `X` beside the hole — tells `α` from `β`. -/
-def Converter.Equiv (α β : Converter P Q) : Prop :=
-  ∀ (X : Interface C) (W : Converter (Interface.empty (C := C)) (P ⊕ᵢ X))
-    (D : Converter (Q ⊕ᵢ X) Interface.verdict),
-    obs ((W.comp (α.parL X)).comp D) = obs ((W.comp (β.parL X)).comp D)
-
-instance Converter.setoid (P Q : Interface C) : Setoid (Converter P Q) where
-  r := Converter.Equiv
-  iseqv := ⟨fun _ _ _ _ => rfl, fun h X W D => (h X W D).symm,
-    fun h₁ h₂ X W D => (h₁ X W D).trans (h₂ X W D)⟩
 
 theorem Converter.equiv_def {α β : Converter P Q} : α ≈ β ↔ Converter.Equiv α β := Iff.rfl
 
