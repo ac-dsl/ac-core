@@ -135,17 +135,6 @@ def Resource.Iso.under (α : Converter P Q) {R S : Resource P} (h : Resource.Iso
 
 /-! ## Simulations of converters -/
 
-/-- Cancelling a correspondence carried beside a question. -/
-@[reassoc (attr := simp)]
-theorem whisker_iso_hom_inv {X S T T' : C} (e : T ≅ T') :
-    ((X ◁ e.hom) ▷ S) ≫ ((X ◁ e.inv) ▷ S) = 𝟙 _ := by
-  rw [← comp_whiskerRight, ← MonoidalCategory.whiskerLeft_comp]; simp
-
-@[reassoc (attr := simp)]
-theorem whisker_iso_inv_hom {X S T T' : C} (e : T ≅ T') :
-    ((X ◁ e.inv) ▷ S) ≫ ((X ◁ e.hom) ▷ S) = 𝟙 _ := by
-  rw [← comp_whiskerRight, ← MonoidalCategory.whiskerLeft_comp]; simp
-
 /-- To check that an answer respects a correspondence, conjugate it. -/
 theorem answer_of_conj {X Y S T T' : C} (e : T ≅ T') {f : (X ⊗ T) ⊗ S ⟶ (Y ⊗ T) ⊗ S}
     {g : (X ⊗ T') ⊗ S ⟶ (Y ⊗ T') ⊗ S} (h : ((X ◁ e.inv) ▷ S) ≫ f ≫ ((Y ◁ e.hom) ▷ S) = g) :
@@ -189,57 +178,6 @@ def attachCompIso (α : Converter P Q) (β : Converter Q S) (R : Resource P) :
   step k := by
     simp only [attach, Converter.comp, run_comp, run_precomp, run_subst, run_ret]
     monoidal
-
-/-- Changing the lower layer of a stack along a simulation. -/
-def Converter.Hom.comp_left {α α' : Converter P Q} (H : Converter.Hom α α') (β : Converter Q S) :
-    Converter.Hom (α.comp β) (α'.comp β) where
-  h := β.State ◁ H.h
-  init := by
-    simp only [Converter.comp, Category.assoc, ← whisker_exchange, ← H.init,
-      MonoidalCategory.whiskerLeft_comp_assoc]
-  answer R k := by
-    have h' := run_hom (H.attach R) (β.answer k)
-    simp only [Converter.Hom.attach] at h'
-    have hout : (α_ (S.Out k ⊗ β.State) α.State R.State).inv ≫
-        ((α_ (S.Out k) β.State α.State).hom ▷ R.State) ≫
-          ((S.Out k ◁ (β.State ◁ H.h)) ▷ R.State) =
-        ((S.Out k ⊗ β.State) ◁ (H.h ▷ R.State)) ≫
-          (α_ (S.Out k ⊗ β.State) α'.State R.State).inv ≫
-            ((α_ (S.Out k) β.State α'.State).hom ▷ R.State) := by monoidal
-    have hin : ((α_ (S.In k) β.State α.State).inv ▷ R.State) ≫
-        (α_ (S.In k ⊗ β.State) α.State R.State).hom ≫
-          ((S.In k ⊗ β.State) ◁ (H.h ▷ R.State)) =
-        ((S.In k ◁ (β.State ◁ H.h)) ▷ R.State) ≫
-          ((α_ (S.In k) β.State α'.State).inv ▷ R.State) ≫
-            (α_ (S.In k ⊗ β.State) α'.State R.State).hom := by monoidal
-    rw [run_comp_answer, run_comp_answer]
-    simp only [Category.assoc]
-    rw [hout, reassoc_of% h', reassoc_of% hin]
-
-/-- Changing the upper layer of a stack along a simulation. -/
-def Converter.Hom.comp_right (α : Converter P Q) {β β' : Converter Q S} (H : Converter.Hom β β') :
-    Converter.Hom (α.comp β) (α.comp β') where
-  h := H.h ▷ α.State
-  init := by
-    simp only [Converter.comp, Category.assoc, ← comp_whiskerRight, H.init]
-  answer R k := by
-    have h' := H.answer (AC.attach α R) k
-    simp only [AC.attach] at h'
-    have hout : (α_ (S.Out k ⊗ β.State) α.State R.State).inv ≫
-        ((α_ (S.Out k) β.State α.State).hom ▷ R.State) ≫
-          ((S.Out k ◁ (H.h ▷ α.State)) ▷ R.State) =
-        ((S.Out k ◁ H.h) ▷ (α.State ⊗ R.State)) ≫
-          (α_ (S.Out k ⊗ β'.State) α.State R.State).inv ≫
-            ((α_ (S.Out k) β'.State α.State).hom ▷ R.State) := by monoidal
-    have hin : ((α_ (S.In k) β.State α.State).inv ▷ R.State) ≫
-        (α_ (S.In k ⊗ β.State) α.State R.State).hom ≫
-          ((S.In k ◁ H.h) ▷ (α.State ⊗ R.State)) =
-        ((S.In k ◁ (H.h ▷ α.State)) ▷ R.State) ≫
-          ((α_ (S.In k) β'.State α.State).inv ▷ R.State) ≫
-            (α_ (S.In k ⊗ β'.State) α.State R.State).hom := by monoidal
-    rw [run_comp_answer, run_comp_answer]
-    simp only [Category.assoc]
-    rw [hout, reassoc_of% h', reassoc_of% hin]
 
 /-- Stacking is associative. -/
 def Converter.assocHom (α : Converter P Q) (β : Converter Q S) (γ : Converter S U) :

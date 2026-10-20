@@ -207,19 +207,6 @@ def Converter.Hom.parL {α α' : Converter P Q} (H : Converter.Hom α α') (P' :
     | inr i =>
       exact run_pass_hom R (.inr i) H.h
 
-/-- `‖` respects simulations on the right. -/
-def Converter.Hom.parR {β β' : Converter P' Q'} (Q : Interface C) (H : Converter.Hom β β') :
-    Converter.Hom (Converter.parR Q β) (Converter.parR Q β') where
-  h := H.h
-  init := H.init
-  answer R j := by
-    cases j with
-    | inl j =>
-      exact run_pass_hom R (.inl j) H.h
-    | inr i =>
-      simp only [run_embedR]
-      exact H.answer R.restrictR i
-
 /-- The identity beside anything, on the left, is the identity. -/
 def parLIdHom (P : Interface C) (P' : Interface C) :
     Converter.Hom ((Converter.id P).parL P') (Converter.id (P ⊕ᵢ P')) where

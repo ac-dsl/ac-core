@@ -1524,15 +1524,7 @@ CC-adaptively secure as soon as `ρ` run on `S` is. The simulator for honest set
 `τ X ; (A ◁ σ X)`; each error is evaluated at the absorbed distinguisher.
 
 ```lean
-theorem AdvConstructs.seq {ℓS : HS.Port → Option ι} {ℓU : HU.Port → Option ι} {Zs : Set (Set ι)}
-    (hZ : Prog.DownClosed (· ∈ Zs)) {ρ : Converter HS (HU ⊕ᵢ A)}
-    (hρ : ρ.Transparent ℓS (honestLabels ℓU A))
-    {RW : ∀ X, Converter Interface.empty (HS ⊕ᵢ ER X)} {S : ∀ X, Converter Interface.empty (HS ⊕ᵢ ES X)}
-    {U : ∀ X, Converter Interface.empty (HU ⊕ᵢ EU X)} {βR : ∀ X, Converter (ER X) Z}
-    {βS : ∀ X, Converter (ES X) Z} {γ : Converter (A ⊕ᵢ Z) Z'} {βU : ∀ X, Converter (EU X) Z'}
-    {σ : ∀ X, Converter (ES X) (ER X)} {τ : ∀ X, Converter (EU X) (A ⊕ᵢ ES X)}
-    {ε₁a : Set ι → Err (HS ⊕ᵢ Z)} {ε₁s : ∀ X, Err (HS ⊕ᵢ ER X)} {ε₂a : Set ι → Err (HU ⊕ᵢ Z')}
-    {ε₂s : ∀ X, Err (HU ⊕ᵢ (A ⊕ᵢ ES X))}
+theorem AdvConstructs.seq (hZ : Prog.DownClosed (· ∈ Zs)) (hρ : ρ.Transparent ℓS (honestLabels ℓU A))
     (h₁ : AdvConstructs (AdvModel.Adaptive ℓS Zs) ℓS RW S βR βS σ ε₁a ε₁s)
     (h₂ : AdvConstructs (ER := fun X => A ⊕ᵢ ES X) (AdvModel.Adaptive ℓU Zs) ℓU
       (fun X => (S X).realWorld ρ) U (fun X => (Converter.parR A (βS X)).comp γ) βU τ ε₂a ε₂s) :
@@ -1543,7 +1535,7 @@ theorem AdvConstructs.seq {ℓS : HS.Port → Option ι} {ℓU : HU.Port → Opt
       (fun X D => ε₁s X ((ρ.act (ER X)).comp D) +
         ε₂s X ((Converter.parR HU (Converter.parR A (σ X))).comp D)) := ⋯
 ```
-<sub>`AC.AdvConstructs.seq` — AC/Security/Adaptive.lean:388</sub>
+<sub>`AC.AdvConstructs.seq` — AC/Security/Adaptive.lean:397</sub>
 
 > **Theorem 8.5 (frame; HLM Lemma 3(2)).**
 
@@ -1551,22 +1543,18 @@ theorem AdvConstructs.seq {ℓS : HS.Port → Option ι} {ℓU : HU.Port → Opt
 `W`, whose ports corrupt nobody.
 
 ```lean
-theorem AdvConstructs.frame {H' E' : Interface C} {ℓ : HF₁.Port → Option ι} {Zs : Set (Set ι)}
-    (hZ : Prog.DownClosed (· ∈ Zs))
-    {RW : ∀ X, Converter Interface.empty (HF₁ ⊕ᵢ ER₁ X)} {F : ∀ X, Converter Interface.empty (HF₁ ⊕ᵢ EF₁ X)}
-    {βR : ∀ X, Converter (ER₁ X) Z₁} {βF : ∀ X, Converter (EF₁ X) Z₁}
-    {σ : ∀ X, Converter (EF₁ X) (ER₁ X)} {εa : Set ι → Err (HF₁ ⊕ᵢ Z₁)} {εs : ∀ X, Err (HF₁ ⊕ᵢ ER₁ X)}
-    (h : AdvConstructs (AdvModel.Adaptive ℓ Zs) ℓ RW F βR βF σ εa εs)
+theorem AdvConstructs.frame {H' E' : Interface C} (hZ : Prog.DownClosed (· ∈ Zs₁))
+    (h : AdvConstructs (AdvModel.Adaptive ℓ₁ Zs₁) ℓ₁ RW₁ F₁ βR₁ βF₁ σ₁ ε₁a ε₁s)
     (W : Converter Interface.empty (H' ⊕ᵢ E')) (βW : Converter E' Z₂) :
     AdvConstructs (ER := fun X => ER₁ X ⊕ᵢ E') (EF := fun X => EF₁ X ⊕ᵢ E')
-      (AdvModel.Adaptive (Sum.elim ℓ fun _ => none) Zs) (Sum.elim ℓ fun _ => none)
-      (fun X => (RW X).pair W) (fun X => (F X).pair W)
-      (fun X => (βR X).par βW) (fun X => (βF X).par βW) (fun X => (σ X).par (Converter.id E'))
-      (fun X D => εa X ((((W.comp ((Converter.id H').parL E')).comp
+      (AdvModel.Adaptive (Sum.elim ℓ₁ fun _ => none) Zs₁) (Sum.elim ℓ₁ fun _ => none)
+      (fun X => (RW₁ X).pair W) (fun X => (F₁ X).pair W)
+      (fun X => (βR₁ X).par βW) (fun X => (βF₁ X).par βW) (fun X => (σ₁ X).par (Converter.id E'))
+      (fun X D => ε₁a X ((((W.comp ((Converter.id H').parL E')).comp
           (Converter.parR H' βW)).absorbR HF₁ Z₁).comp D))
-      (fun X D => εs X (((W.comp ((Converter.id H').parL E')).absorbR HF₁ (ER₁ X)).comp D)) := ⋯
+      (fun X D => ε₁s X (((W.comp ((Converter.id H').parL E')).absorbR HF₁ (ER₁ X)).comp D)) := ⋯
 ```
-<sub>`AC.AdvConstructs.frame` — AC/Security/Adaptive.lean:458</sub>
+<sub>`AC.AdvConstructs.frame` — AC/Security/Adaptive.lean:461</sub>
 
 > **Theorem 8.6 (parallel composition; ours).** Adversary structures `Z₁`, `Z₂` combine to
 > `Z₁ ∩ Z₂`, which is the product structure when each `Zᵢ` constrains only its own parties. A global
@@ -1580,15 +1568,7 @@ structure. The simulators run side by side; each error is evaluated with the oth
 world absorbed.
 
 ```lean
-theorem AdvConstructs.par {ℓ₁ : HF₁.Port → Option ι} {ℓ₂ : HF₂.Port → Option ι}
-    {Zs₁ Zs₂ : Set (Set ι)} (hZ₁ : Prog.DownClosed (· ∈ Zs₁)) (hZ₂ : Prog.DownClosed (· ∈ Zs₂))
-    {RW₁ : ∀ X, Converter Interface.empty (HF₁ ⊕ᵢ ER₁ X)} {F₁ : ∀ X, Converter Interface.empty (HF₁ ⊕ᵢ EF₁ X)}
-    {RW₂ : ∀ X, Converter Interface.empty (HF₂ ⊕ᵢ ER₂ X)} {F₂ : ∀ X, Converter Interface.empty (HF₂ ⊕ᵢ EF₂ X)}
-    {βR₁ : ∀ X, Converter (ER₁ X) Z₁} {βF₁ : ∀ X, Converter (EF₁ X) Z₁}
-    {βR₂ : ∀ X, Converter (ER₂ X) Z₂} {βF₂ : ∀ X, Converter (EF₂ X) Z₂}
-    {σ₁ : ∀ X, Converter (EF₁ X) (ER₁ X)} {σ₂ : ∀ X, Converter (EF₂ X) (ER₂ X)}
-    {ε₁a : Set ι → Err (HF₁ ⊕ᵢ Z₁)} {ε₁s : ∀ X, Err (HF₁ ⊕ᵢ ER₁ X)}
-    {ε₂a : Set ι → Err (HF₂ ⊕ᵢ Z₂)} {ε₂s : ∀ X, Err (HF₂ ⊕ᵢ ER₂ X)}
+theorem AdvConstructs.par (hZ₁ : Prog.DownClosed (· ∈ Zs₁)) (hZ₂ : Prog.DownClosed (· ∈ Zs₂))
     (h₁ : AdvConstructs (AdvModel.Adaptive ℓ₁ Zs₁) ℓ₁ RW₁ F₁ βR₁ βF₁ σ₁ ε₁a ε₁s)
     (h₂ : AdvConstructs (AdvModel.Adaptive ℓ₂ Zs₂) ℓ₂ RW₂ F₂ βR₂ βF₂ σ₂ ε₂a ε₂s) :
     AdvConstructs (ER := fun X => ER₁ X ⊕ᵢ ER₂ X) (EF := fun X => EF₁ X ⊕ᵢ EF₂ X)
@@ -1601,7 +1581,7 @@ theorem AdvConstructs.par {ℓ₁ : HF₁.Port → Option ι} {ℓ₂ : HF₂.Po
       (fun X D => ε₁s X ((((RW₂ X).comp ((Converter.id HF₂).parL (ER₂ X))).absorbR HF₁ (ER₁ X)).comp D) +
         ε₂s X ((((F₁ X).comp (Converter.parR HF₁ (σ₁ X))).absorbL HF₂ (ER₂ X)).comp D)) := ⋯
 ```
-<sub>`AC.AdvConstructs.par` — AC/Security/Adaptive.lean:421</sub>
+<sub>`AC.AdvConstructs.par` — AC/Security/Adaptive.lean:432</sub>
 
 > **Theorem 8.7 (no corruption ports).** Without corruption ports, an adaptive construction is a
 > family of ordinary constructions.
