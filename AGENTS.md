@@ -39,6 +39,9 @@ every theorem is over an abstract `C`. ac-core changes only by agreement with th
 
 ## Constraints (do not relitigate)
 
+- **The core is defined in the best possible way, whatever it costs downstream.** A choice in
+  ac-core is justified by ac-core alone; never shape it to spare changes elsewhere. If a better
+  definition breaks a dependent, the dependent changes, however large the change (user, 2026-10-22).
 - **Single source of truth, kept lean.** This is where the theory is fixed, so it must stay small and
   auditable (≈4,300 lines; CatCrypt's ~800K is the cautionary tale). Growth is an active cost:
   estimate the lines before adding, and add nothing that makes the categorical structure "explode".
@@ -133,8 +136,12 @@ Any package proving things over the core should know:
   met so far. Mathlib's `monoidal` treats braids as atoms and does not do the interchange of two
   atoms.
 - **`AdvConstructs` is a `def`, not an `abbrev`**, though it is `AdvConstructsAgainst` at HLM's
-  availability class: as a reducible `abbrev` it is unfolded during unification, and ac-lang's
-  generated adaptive statements no longer unify with `AdvConstructs …` (seen 2026-10-22).
+  availability class. `AdvConstructsAgainst` is a `∀ p ∈ 𝔄, …` definition, and an `abbrev` over it
+  is unfolded during unification down into that binder. There, its function arguments (`RW`, `σ`,
+  `εs`, … of the honest set) meet `p.1`, which is not a pattern Lean unifies. So a theorem about
+  `AdvConstructs` no longer applies to a statement written with `fun X => …` arguments; checked with
+  ac-core alone (2026-10-22). `Constructs` can be an `abbrev` because `ConstructsAgainst` is a
+  structure, whose head is rigid.
 - **Errors are functions of the distinguisher** (`Err P := Distinguisher P → ℝ`); composites are
   sums `Σ εᵢ (αᵢ.comp D)`. Transfer along an absorbed converter is `dist_le_of_reindex`.
 - **`scripts/literate.py` is shared API**: ac-lang's `build.sh` calls it with `--root/--src/--out/
