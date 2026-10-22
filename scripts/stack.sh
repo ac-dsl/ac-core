@@ -2,7 +2,7 @@
 # Check the whole AC stack after a change anywhere in it: each package that is checked out next to
 # ac-core, in dependency order, with its own build script (tests and doc checks included). Stops at
 # the first failure and exits non-zero, naming the package. A package not checked out is skipped.
-# Prints each package's wall time, the evidence for a performance change (AGENTS.md, rule 0); for a
+# Prints each package's wall time, the evidence a performance proposal needs (AGENTS.md, rule 0); for a
 # clean figure, delete the package's `.lake/build` first.
 #
 #   scripts/stack.sh            # ac-core, ac-lang, ac-helpers, ac-classical, then the examples

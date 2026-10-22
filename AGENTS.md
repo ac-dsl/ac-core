@@ -13,22 +13,24 @@ These rules exist because decisions made in conversation were lost between sessi
    1. **Security.** If ac-core's definitions are wrong, the whole stack is useless. Nothing below
       may weaken what a definition means or what a theorem proves.
    2. **Performance.** The time to build and check the stack, above all the proofs written on it.
-      A way of doing things that cuts it, without contradicting 1, is taken, in ac-core too.
+      A way of doing things that cuts it, without contradicting 1, is worth having, in ac-core too.
    3. **Everything else**: lines of code, uniformity, elegance, convenience.
 
-   So a change to ac-core *may* be made for performance, without asking first. For every such
-   change, ask both questions and record the answers in the commit message: *does it change what
-   any definition means or any theorem states?* (it must not) and *is the stack measurably faster?*
-   (give the numbers: `scripts/stack.sh` prints each package's time; `#count_heartbeats in` for a
-   proof). A change to what ac-core *means* still needs the user's agreement.
+   **Every change to ac-core needs the user's approval, whatever its reason.** The priorities decide
+   whether a change is worth *proposing* at all. Before proposing one, answer two questions in the
+   proposal: *does it change what any definition means or any theorem states?* and *does it make the
+   stack measurably faster?* Give numbers: `scripts/stack.sh` prints each package's time, and
+   `#count_heartbeats in` measures a proof. A change that is neither needed for security nor
+   measurably faster is usually not worth proposing. The aim is to keep the stack from growing into
+   a large, sloppy codebase.
 1. **The repo is the memory.** Decisions, open points and findings go into the `AGENTS.md` of the
    package they concern, or into a plan under its `plans/`, in the same commit as the work. Session
    summaries and an agent's private memory are not a record. If something was decided in
    conversation, write it down before the session ends.
 2. **Findings go where they belong.** Something found while working on a package that concerns
    another one is added to that package's `AGENTS.md` ("Pending in …"). This is how what downstream
-   work learns reaches ac-core. Changes to what ac-core *means* need the user's agreement (rule 0);
-   adding to its pending list does not.
+   work learns reaches ac-core. Changes to ac-core's code need the user's approval (rule 0); adding
+   to its pending list does not.
 3. **Check the whole stack.** After any change that something builds on, run
    `ac-core/scripts/stack.sh`: every package, in dependency order, tests and doc checks included.
    Every `build.sh` exits non-zero on failure.
@@ -47,8 +49,7 @@ These rules exist because decisions made in conversation were lost between sessi
 `ac-helpers`; `ac-otp` (the driving example) on `ac-classical`. ac-core fixes the security model and nothing else: the model (§0), systems and
 `Sys C` (§1–3), coPara (§4), security, availability, distinguisher classes, local protocols and
 adaptive corruption (§5–8). It depends on Mathlib only and contains **no instance of its model**:
-every theorem is over an abstract `C`. Changes to what it means need the user's agreement;
-changes that leave the meaning intact and make the stack faster do not (rule 0).
+every theorem is over an abstract `C`. Every change to it needs the user's approval (rule 0).
 
 ## Constraints (do not relitigate)
 
