@@ -248,6 +248,11 @@ def AdvModel.Honest {H : Interface C} (ℓ : H.Port → Option ι) : AdvModel ι
 def AdvModel.le {H : Interface C} (𝔄 𝔄' : AdvModel ι H) : Prop :=
   ∀ p ∈ 𝔄, ∃ q ∈ 𝔄', q.1 = p.1 ∧ ∀ E, p.2 E ⊆ q.2 E
 
+/-- `𝔄` **restricted to the class `𝒟`**: every guarantee, against only the distinguishers of `𝒟` —
+the efficient ones, say. -/
+def AdvModel.restrict {H : Interface C} (𝔄 : AdvModel ι H) (𝒟 : DClass H) : AdvModel ι H :=
+  {p | ∃ q ∈ 𝔄, p = (q.1, fun E => q.2 E ∩ 𝒟 E)}
+
 end corruption
 
 section closed
@@ -267,16 +272,27 @@ def Converter.realWorld {HT ER HU A : Interface C} (R : Converter Interface.empt
 
 variable {HF Z : Interface C} {ER EF : Set ι → Interface C}
 
-/-- **Construction against an adversary model.** For every guarantee `(X, 𝒟)` of the model, the
-real world `RW X` constructs the ideal `F X` with simulator `σ X`, securely against `𝒟` and
-available with nobody corrupted. Everything is indexed by `X`: the ideal `F X` is what the simulator
-for honest set `X` may see (HLM fn. 5), and in a composite the real world depends on it too. -/
+/-- **Construction against an adversary model**, available against the class `𝒟a`. For every
+guarantee `(X, 𝒟)` of the model, the real world `RW X` constructs the ideal `F X` with simulator
+`σ X`, securely against `𝒟` and available against `𝒟a`. Everything is indexed by `X`: the ideal
+`F X` is what the simulator for honest set `X` may see (HLM fn. 5), and in a composite the real
+world depends on it too. -/
+def AdvConstructsAgainst (𝒟a : Set (Distinguisher (HF ⊕ᵢ Z))) (𝔄 : AdvModel ι HF)
+    (RW : ∀ X, Converter Interface.empty (HF ⊕ᵢ ER X)) (F : ∀ X, Converter Interface.empty (HF ⊕ᵢ EF X))
+    (βR : ∀ X, Converter (ER X) Z) (βF : ∀ X, Converter (EF X) Z) (σ : ∀ X, Converter (EF X) (ER X))
+    (εa : Set ι → Err (HF ⊕ᵢ Z)) (εs : ∀ X, Err (HF ⊕ᵢ ER X)) : Prop :=
+  ∀ p ∈ 𝔄, ConstructsAgainst 𝒟a (p.2 (ER p.1)) (RW p.1) (Converter.id HF)
+    (F p.1) (βR p.1) (βF p.1) (σ p.1) (εa p.1) (εs p.1)
+
+/-- **Construction against an adversary model**, available with nobody corrupted (HLM): against
+every distinguisher that corrupts no party. Against a class `𝒟` only — efficient distinguishers —
+it is `AdvConstructsAgainst (respecting ℓ (· = ∅) Z ∩ 𝒟 Z) (𝔄.restrict 𝒟)`
+(`AdvConstructs.restrict`). -/
 def AdvConstructs (𝔄 : AdvModel ι HF) (ℓ : HF.Port → Option ι)
     (RW : ∀ X, Converter Interface.empty (HF ⊕ᵢ ER X)) (F : ∀ X, Converter Interface.empty (HF ⊕ᵢ EF X))
     (βR : ∀ X, Converter (ER X) Z) (βF : ∀ X, Converter (EF X) Z) (σ : ∀ X, Converter (EF X) (ER X))
     (εa : Set ι → Err (HF ⊕ᵢ Z)) (εs : ∀ X, Err (HF ⊕ᵢ ER X)) : Prop :=
-  ∀ p ∈ 𝔄, ConstructsAgainst (respecting ℓ (· = ∅) Z) (p.2 (ER p.1)) (RW p.1) (Converter.id HF)
-    (F p.1) (βR p.1) (βF p.1) (σ p.1) (εa p.1) (εs p.1)
+  AdvConstructsAgainst (respecting ℓ (· = ∅) Z) 𝔄 RW F βR βF σ εa εs
 
 /-- **UC-adaptive security** (HLM Def 9): one simulator for every corruption pattern within `Z`. -/
 def UCAdaptiveConstructs {ER EF : Interface C} (ℓ : HF.Port → Option ι) (Z' : Set (Set ι))

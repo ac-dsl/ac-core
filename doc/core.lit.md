@@ -379,6 +379,10 @@ the classes are closed under the absorptions its proof performs: the hypotheses 
 instance package discharges them for its own notion of efficiency. Against all distinguishers they
 hold by `simp`, their default proof.
 
+Adaptive constructions (§8) take classes the same way: `AdvConstructsAgainst` is available against a
+class and secure against the classes of an adversary model, and restricting both to a class `𝒟` is
+Theorem 8.8.
+
 ---
 
 ## §7 Parties and local protocols
@@ -453,9 +457,13 @@ model.
 
 {{full AC.AdvModel.le}}
 
+{{full AC.AdvModel.restrict}}
+
 {{full AC.Converter.act}}
 
 {{full AC.Converter.realWorld}}
+
+{{full AC.AdvConstructsAgainst}}
 
 {{full AC.AdvConstructs}}
 
@@ -471,6 +479,8 @@ model.
 > **Theorem 8.2 (static is a submodel; HLM Lemma 4).**
 
 {{stmt AC.AdvModel.static_le_adaptive}}
+
+{{stmt AC.AdvConstructsAgainst.mono}}
 
 {{stmt AC.AdvConstructs.mono}}
 
@@ -503,7 +513,14 @@ model.
 
 {{stmt AC.advConstructs_noCorruption}}
 
-> **Theorem 8.8 (the equivalence lemma).** With a default answer `⊥` on every port, being
+> **Theorem 8.8 (against a class).** Restricting an adaptive construction to a class of
+> distinguishers `𝒟` — the efficient ones, in a computational statement — restricts availability and
+> every guarantee alike, and the errors need bounding only on `𝒟`. This is how a computational bound
+> becomes an adaptive statement, as `ConstructsAgainst.mono` does for a single construction.
+
+{{stmt AC.AdvConstructs.restrict}}
+
+> **Theorem 8.9 (the equivalence lemma).** With a default answer `⊥` on every port, being
 > ε-close against the distinguishers that respect `good` is being ε-close *until* `good` fails, i.e.
 > HLM's until-projection, with the error at a distinguisher read at its truncation.
 

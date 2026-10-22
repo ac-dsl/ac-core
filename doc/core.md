@@ -1164,6 +1164,10 @@ the classes are closed under the absorptions its proof performs: the hypotheses 
 instance package discharges them for its own notion of efficiency. Against all distinguishers they
 hold by `simp`, their default proof.
 
+Adaptive constructions (§8) take classes the same way: `AdvConstructsAgainst` is available against a
+class and secure against the classes of an adversary model, and restricting both to a class `𝒟` is
+Theorem 8.8.
+
 ---
 
 ## §7 Parties and local protocols
@@ -1391,6 +1395,15 @@ def AdvModel.le {H : Interface C} (𝔄 𝔄' : AdvModel ι H) : Prop :=
 ```
 <sub>`AC.AdvModel.le` — AC/Security/Defs.lean:247</sub>
 
+`𝔄` **restricted to the class `𝒟`**: every guarantee, against only the distinguishers of `𝒟` —
+the efficient ones, say.
+
+```lean
+def AdvModel.restrict {H : Interface C} (𝔄 : AdvModel ι H) (𝒟 : DClass H) : AdvModel ι H :=
+  {p | ∃ q ∈ 𝔄, p = (q.1, fun E => q.2 E ∩ 𝒟 E)}
+```
+<sub>`AC.AdvModel.restrict` — AC/Security/Defs.lean:251</sub>
+
 A corruptible protocol `ρ : HT ⟶ HU ⊕ A` **acting beside** adversarial ports `E`: `ρ` on the
 honest ports, its adversarial ports `A` joining `E`.
 
@@ -1399,7 +1412,7 @@ def Converter.act {HT HU A : Interface C} (ρ : Converter HT (HU ⊕ᵢ A)) (E :
     Converter (HT ⊕ᵢ E) (HU ⊕ᵢ (A ⊕ᵢ E)) :=
   (ρ.parL E).comp (Converter.relay (Relabel.assoc HU A E))
 ```
-<sub>`AC.Converter.act` — AC/Security/Defs.lean:257</sub>
+<sub>`AC.Converter.act` — AC/Security/Defs.lean:262</sub>
 
 **The real world of a corruptible protocol** `ρ` on `R` — the coPara composite `R̄ ≫ ρ̄`.
 
@@ -1408,22 +1421,37 @@ def Converter.realWorld {HT ER HU A : Interface C} (R : Converter Interface.empt
     (ρ : Converter HT (HU ⊕ᵢ A)) : Converter Interface.empty (HU ⊕ᵢ (A ⊕ᵢ ER)) :=
   R.comp (ρ.act ER)
 ```
-<sub>`AC.Converter.realWorld` — AC/Security/Defs.lean:263</sub>
+<sub>`AC.Converter.realWorld` — AC/Security/Defs.lean:268</sub>
 
-**Construction against an adversary model.** For every guarantee `(X, 𝒟)` of the model, the
-real world `RW X` constructs the ideal `F X` with simulator `σ X`, securely against `𝒟` and
-available with nobody corrupted. Everything is indexed by `X`: the ideal `F X` is what the simulator
-for honest set `X` may see (HLM fn. 5), and in a composite the real world depends on it too.
+**Construction against an adversary model**, available against the class `𝒟a`. For every
+guarantee `(X, 𝒟)` of the model, the real world `RW X` constructs the ideal `F X` with simulator
+`σ X`, securely against `𝒟` and available against `𝒟a`. Everything is indexed by `X`: the ideal
+`F X` is what the simulator for honest set `X` may see (HLM fn. 5), and in a composite the real
+world depends on it too.
+
+```lean
+def AdvConstructsAgainst (𝒟a : Set (Distinguisher (HF ⊕ᵢ Z))) (𝔄 : AdvModel ι HF)
+    (RW : ∀ X, Converter Interface.empty (HF ⊕ᵢ ER X)) (F : ∀ X, Converter Interface.empty (HF ⊕ᵢ EF X))
+    (βR : ∀ X, Converter (ER X) Z) (βF : ∀ X, Converter (EF X) Z) (σ : ∀ X, Converter (EF X) (ER X))
+    (εa : Set ι → Err (HF ⊕ᵢ Z)) (εs : ∀ X, Err (HF ⊕ᵢ ER X)) : Prop :=
+  ∀ p ∈ 𝔄, ConstructsAgainst 𝒟a (p.2 (ER p.1)) (RW p.1) (Converter.id HF)
+    (F p.1) (βR p.1) (βF p.1) (σ p.1) (εa p.1) (εs p.1)
+```
+<sub>`AC.AdvConstructsAgainst` — AC/Security/Defs.lean:275</sub>
+
+**Construction against an adversary model**, available with nobody corrupted (HLM): against
+every distinguisher that corrupts no party. Against a class `𝒟` only — efficient distinguishers —
+it is `AdvConstructsAgainst (respecting ℓ (· = ∅) Z ∩ 𝒟 Z) (𝔄.restrict 𝒟)`
+(`AdvConstructs.restrict`).
 
 ```lean
 def AdvConstructs (𝔄 : AdvModel ι HF) (ℓ : HF.Port → Option ι)
     (RW : ∀ X, Converter Interface.empty (HF ⊕ᵢ ER X)) (F : ∀ X, Converter Interface.empty (HF ⊕ᵢ EF X))
     (βR : ∀ X, Converter (ER X) Z) (βF : ∀ X, Converter (EF X) Z) (σ : ∀ X, Converter (EF X) (ER X))
     (εa : Set ι → Err (HF ⊕ᵢ Z)) (εs : ∀ X, Err (HF ⊕ᵢ ER X)) : Prop :=
-  ∀ p ∈ 𝔄, ConstructsAgainst (respecting ℓ (· = ∅) Z) (p.2 (ER p.1)) (RW p.1) (Converter.id HF)
-    (F p.1) (βR p.1) (βF p.1) (σ p.1) (εa p.1) (εs p.1)
+  AdvConstructsAgainst (respecting ℓ (· = ∅) Z) 𝔄 RW F βR βF σ εa εs
 ```
-<sub>`AC.AdvConstructs` — AC/Security/Defs.lean:270</sub>
+<sub>`AC.AdvConstructs` — AC/Security/Defs.lean:287</sub>
 
 **UC-adaptive security** (HLM Def 9): one simulator for every corruption pattern within `Z`.
 
@@ -1435,7 +1463,7 @@ def UCAdaptiveConstructs {ER EF : Interface C} (ℓ : HF.Port → Option ι) (Z'
   ConstructsAgainst (respecting ℓ (· = ∅) Z) (respecting ℓ (· ∈ Z') ER) RW (Converter.id HF) F βR βF σ
     εa εs
 ```
-<sub>`AC.UCAdaptiveConstructs` — AC/Security/Defs.lean:281</sub>
+<sub>`AC.UCAdaptiveConstructs` — AC/Security/Defs.lean:297</sub>
 
 ### Theorems
 
@@ -1459,7 +1487,18 @@ theorem Respects.comp {ℓP : P.Port → Option ι} {ℓQ : Q.Port → Option ι
 theorem AdvModel.static_le_adaptive {H : Interface C} (ℓ : H.Port → Option ι) {Z : Set (Set ι)}
     (hZ : Prog.DownClosed (· ∈ Z)) : (AdvModel.Static ℓ Z).le (AdvModel.Adaptive ℓ Z) := ⋯
 ```
-<sub>`AC.AdvModel.static_le_adaptive` — AC/Security/Adaptive.lean:332</sub>
+<sub>`AC.AdvModel.static_le_adaptive` — AC/Security/Adaptive.lean:356</sub>
+
+**Constructions are monotone** in the classes, the adversary model and the errors; the errors
+need bounding only where a guarantee is required.
+
+```lean
+theorem AdvConstructsAgainst.mono (h : AdvConstructsAgainst 𝒟a' 𝔄' RW F βR βF σ εa εs)
+    (hle : 𝔄.le 𝔄') (h𝒟a : 𝒟a ⊆ 𝒟a') (ha : ∀ X, ∀ D ∈ 𝒟a, εa X D ≤ εa' X D)
+    (hs : ∀ p ∈ 𝔄, ∀ D ∈ p.2 (ER p.1), εs p.1 D ≤ εs' p.1 D) :
+    AdvConstructsAgainst 𝒟a 𝔄 RW F βR βF σ εa' εs' := ⋯
+```
+<sub>`AC.AdvConstructsAgainst.mono` — AC/Security/Adaptive.lean:324</sub>
 
 **Constructions are monotone in the adversary model, and in the errors.**
 
@@ -1468,7 +1507,7 @@ theorem AdvConstructs.mono (h : AdvConstructs 𝔄' ℓ RW F βR βF σ εa εs)
     (ha : ∀ X D, εa X D ≤ εa' X D) (hs : ∀ X D, εs X D ≤ εs' X D) :
     AdvConstructs 𝔄 ℓ RW F βR βF σ εa' εs' := ⋯
 ```
-<sub>`AC.AdvConstructs.mono` — AC/Security/Adaptive.lean:323</sub>
+<sub>`AC.AdvConstructs.mono` — AC/Security/Adaptive.lean:335</sub>
 
 **CC-adaptive security implies static security** (HLM Lemma 4).
 
@@ -1477,7 +1516,7 @@ theorem AdvConstructs.static {Z' : Set (Set ι)} (hZ : Prog.DownClosed (· ∈ Z
     (h : AdvConstructs (AdvModel.Adaptive ℓ Z') ℓ RW F βR βF σ εa εs) :
     AdvConstructs (AdvModel.Static ℓ Z') ℓ RW F βR βF σ εa εs := ⋯
 ```
-<sub>`AC.AdvConstructs.static` — AC/Security/Adaptive.lean:341</sub>
+<sub>`AC.AdvConstructs.static` — AC/Security/Adaptive.lean:365</sub>
 
 > **Theorem 8.3 (UC-adaptive ⇒ CC-adaptive; HLM Lemma 7).**
 
@@ -1493,7 +1532,7 @@ theorem UCAdaptiveConstructs.adaptive {Z' : Set (Set ι)} {ER₀ EF₀ : Interfa
     AdvConstructs (AdvModel.Adaptive ℓ Z') ℓ (fun _ => RW) F (fun _ => βR)
       (fun X => (forget X).comp βF) (fun X => (forget X).comp σ) (fun _ => εa) (fun _ => εs) := ⋯
 ```
-<sub>`AC.UCAdaptiveConstructs.adaptive` — AC/Security/Adaptive.lean:347</sub>
+<sub>`AC.UCAdaptiveConstructs.adaptive` — AC/Security/Adaptive.lean:371</sub>
 
 > **Theorem 8.4 (sequential composition; HLM Lemma 3(1)).** For one honest set it is `seq` for a
 > corruptible protocol; for an adversary model it is that, for every honest set.
@@ -1535,7 +1574,7 @@ theorem AdvConstructs.seq (hZ : Prog.DownClosed (· ∈ Zs)) (hρ : ρ.Transpare
       (fun X D => ε₁s X ((ρ.act (ER X)).comp D) +
         ε₂s X ((Converter.parR HU (Converter.parR A (σ X))).comp D)) := ⋯
 ```
-<sub>`AC.AdvConstructs.seq` — AC/Security/Adaptive.lean:397</sub>
+<sub>`AC.AdvConstructs.seq` — AC/Security/Adaptive.lean:421</sub>
 
 > **Theorem 8.5 (frame; HLM Lemma 3(2)).**
 
@@ -1554,7 +1593,7 @@ theorem AdvConstructs.frame {H' E' : Interface C} (hZ : Prog.DownClosed (· ∈ 
           (Converter.parR H' βW)).absorbR HF₁ Z₁).comp D))
       (fun X D => ε₁s X (((W.comp ((Converter.id H').parL E')).absorbR HF₁ (ER₁ X)).comp D)) := ⋯
 ```
-<sub>`AC.AdvConstructs.frame` — AC/Security/Adaptive.lean:461</sub>
+<sub>`AC.AdvConstructs.frame` — AC/Security/Adaptive.lean:485</sub>
 
 > **Theorem 8.6 (parallel composition; ours).** Adversary structures `Z₁`, `Z₂` combine to
 > `Z₁ ∩ Z₂`, which is the product structure when each `Zᵢ` constrains only its own parties. A global
@@ -1581,7 +1620,7 @@ theorem AdvConstructs.par (hZ₁ : Prog.DownClosed (· ∈ Zs₁)) (hZ₂ : Prog
       (fun X D => ε₁s X ((((RW₂ X).comp ((Converter.id HF₂).parL (ER₂ X))).absorbR HF₁ (ER₁ X)).comp D) +
         ε₂s X ((((F₁ X).comp (Converter.parR HF₁ (σ₁ X))).absorbL HF₂ (ER₂ X)).comp D)) := ⋯
 ```
-<sub>`AC.AdvConstructs.par` — AC/Security/Adaptive.lean:432</sub>
+<sub>`AC.AdvConstructs.par` — AC/Security/Adaptive.lean:456</sub>
 
 > **Theorem 8.7 (no corruption ports).** Without corruption ports, an adaptive construction is a
 > family of ordinary constructions.
@@ -1593,9 +1632,25 @@ theorem advConstructs_noCorruption {Z' : Set (Set ι)} (h0 : ∅ ∈ Z') :
     AdvConstructs (AdvModel.Adaptive (fun _ => none) Z') (fun _ => none) RW F βR βF σ εa εs ↔
       ∀ X, Constructs (RW X) (Converter.id HF) (F X) (βR X) (βF X) (σ X) (εa X) (εs X) := ⋯
 ```
-<sub>`AC.advConstructs_noCorruption` — AC/Security/Adaptive.lean:367</sub>
+<sub>`AC.advConstructs_noCorruption` — AC/Security/Adaptive.lean:391</sub>
 
-> **Theorem 8.8 (the equivalence lemma).** With a default answer `⊥` on every port, being
+> **Theorem 8.8 (against a class).** Restricting an adaptive construction to a class of
+> distinguishers `𝒟` — the efficient ones, in a computational statement — restricts availability and
+> every guarantee alike, and the errors need bounding only on `𝒟`. This is how a computational bound
+> becomes an adaptive statement, as `ConstructsAgainst.mono` does for a single construction.
+
+**Against a class of distinguishers**: an adaptive construction holds against the distinguishers
+of `𝒟` alone — efficient ones, say — for both availability and every guarantee, with errors that
+need bounding only on `𝒟`. This is how a computational bound becomes an adaptive statement.
+
+```lean
+theorem AdvConstructs.restrict (h : AdvConstructs 𝔄 ℓ RW F βR βF σ εa εs) (𝒟 : DClass HF)
+    (ha : ∀ X, ∀ D ∈ 𝒟 Z, εa X D ≤ εa' X D) (hs : ∀ X, ∀ D ∈ 𝒟 (ER X), εs X D ≤ εs' X D) :
+    AdvConstructsAgainst (respecting ℓ (· = ∅) Z ∩ 𝒟 Z) (𝔄.restrict 𝒟) RW F βR βF σ εa' εs' := ⋯
+```
+<sub>`AC.AdvConstructs.restrict` — AC/Security/Adaptive.lean:347</sub>
+
+> **Theorem 8.9 (the equivalence lemma).** With a default answer `⊥` on every port, being
 > ε-close against the distinguishers that respect `good` is being ε-close *until* `good` fails, i.e.
 > HLM's until-projection, with the error at a distinguisher read at its truncation.
 

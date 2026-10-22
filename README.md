@@ -26,7 +26,7 @@ is the theory of one of them. `AC.lean` has the map.
 | 5 | Constructions compose: `refl`, `seq`, `par`, `frame`; errors are functions of the distinguisher, each at an absorbed distinguisher. | `AC.ConstructsAgainst.seq`, `.par`, `.frame` |
 | 6 | Security against **classes of distinguishers** is built into every definition (`Constructs` = all distinguishers); `seq`/`par` hold when the classes are closed under the absorptions of the proof. | `AC.ConstructsAgainst`, `AC.ConstructsAgainst.mono` |
 | 7 | **Local protocols**: one converter per party, side by side; they compose party by party. | `AC.Parties.tensor`, `AC.Constructs.seq_local` |
-| 8 | **Adaptive corruption**, after Hirt–Liu-Zhang–Maurer (TCC 2021): CC-adaptive (their Def 7), static (Def 8) and UC-adaptive (Def 9) security; static ≤ adaptive, UC ⇒ CC; `seq`, frame, `par`; equivalence with their until-projection. | `AC.AdvConstructs`, `AC.AdvConstructs.seq`, `.par`, `AC.respects_iff_until` |
+| 8 | **Adaptive corruption**, after Hirt–Liu-Zhang–Maurer (TCC 2021): CC-adaptive (their Def 7), static (Def 8) and UC-adaptive (Def 9) security; static ≤ adaptive, UC ⇒ CC; `seq`, frame, `par`; restriction to a class of distinguishers; equivalence with their until-projection. | `AC.AdvConstructs`, `AC.AdvConstructs.seq`, `.par`, `.restrict`, `AC.respects_iff_until` |
 
 All results use only the standard axioms (`propext`, `Classical.choice`, `Quot.sound`).
 

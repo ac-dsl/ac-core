@@ -319,15 +319,39 @@ variable {HR HF Z : Interface C} {ER EF : Set ι → Interface C} {𝔄 𝔄' : 
   {F : ∀ X, Converter Interface.empty (HF ⊕ᵢ EF X)} {βR : ∀ X, Converter (ER X) Z}
   {βF : ∀ X, Converter (EF X) Z} {σ : ∀ X, Converter (EF X) (ER X)}
   {εa εa' : Set ι → Err (HF ⊕ᵢ Z)} {εs εs' : ∀ X, Err (HF ⊕ᵢ ER X)}
+  {𝒟a 𝒟a' : Set (Distinguisher (HF ⊕ᵢ Z))}
+
+/-- **Constructions are monotone** in the classes, the adversary model and the errors; the errors
+need bounding only where a guarantee is required. -/
+theorem AdvConstructsAgainst.mono (h : AdvConstructsAgainst 𝒟a' 𝔄' RW F βR βF σ εa εs)
+    (hle : 𝔄.le 𝔄') (h𝒟a : 𝒟a ⊆ 𝒟a') (ha : ∀ X, ∀ D ∈ 𝒟a, εa X D ≤ εa' X D)
+    (hs : ∀ p ∈ 𝔄, ∀ D ∈ p.2 (ER p.1), εs p.1 D ≤ εs' p.1 D) :
+    AdvConstructsAgainst 𝒟a 𝔄 RW F βR βF σ εa' εs' := by
+  rintro ⟨X, 𝒟⟩ hp
+  obtain ⟨⟨X', 𝒟'⟩, hq, hX, h𝒟⟩ := hle _ hp
+  obtain rfl : X' = X := hX
+  exact (h _ hq).mono h𝒟a (h𝒟 _) (ha _) (hs _ hp)
 
 /-- **Constructions are monotone in the adversary model, and in the errors.** -/
 theorem AdvConstructs.mono (h : AdvConstructs 𝔄' ℓ RW F βR βF σ εa εs) (hle : 𝔄.le 𝔄')
     (ha : ∀ X D, εa X D ≤ εa' X D) (hs : ∀ X D, εs X D ≤ εs' X D) :
-    AdvConstructs 𝔄 ℓ RW F βR βF σ εa' εs' := by
-  rintro ⟨X, 𝒟⟩ hp
-  obtain ⟨⟨X', 𝒟'⟩, hq, hX, h𝒟⟩ := hle _ hp
-  obtain rfl : X' = X := hX
-  exact (h _ hq).mono subset_rfl (h𝒟 _) (fun D _ => ha _ D) (fun D _ => hs _ D)
+    AdvConstructs 𝔄 ℓ RW F βR βF σ εa' εs' :=
+  AdvConstructsAgainst.mono h hle subset_rfl (fun X D _ => ha X D) (fun p _ D _ => hs p.1 D)
+
+/-- A restricted model is a submodel. -/
+theorem AdvModel.restrict_le {H : Interface C} (𝔄 : AdvModel ι H) (𝒟 : DClass H) :
+    (𝔄.restrict 𝒟).le 𝔄 := by
+  rintro _ ⟨q, hq, rfl⟩
+  exact ⟨q, hq, rfl, fun _ => Set.inter_subset_left⟩
+
+/-- **Against a class of distinguishers**: an adaptive construction holds against the distinguishers
+of `𝒟` alone — efficient ones, say — for both availability and every guarantee, with errors that
+need bounding only on `𝒟`. This is how a computational bound becomes an adaptive statement. -/
+theorem AdvConstructs.restrict (h : AdvConstructs 𝔄 ℓ RW F βR βF σ εa εs) (𝒟 : DClass HF)
+    (ha : ∀ X, ∀ D ∈ 𝒟 Z, εa X D ≤ εa' X D) (hs : ∀ X, ∀ D ∈ 𝒟 (ER X), εs X D ≤ εs' X D) :
+    AdvConstructsAgainst (respecting ℓ (· = ∅) Z ∩ 𝒟 Z) (𝔄.restrict 𝒟) RW F βR βF σ εa' εs' :=
+  AdvConstructsAgainst.mono h (𝔄.restrict_le 𝒟) Set.inter_subset_left (fun X D hD => ha X D hD.2)
+    (by rintro _ ⟨q, -, rfl⟩ D hD; exact hs _ D hD.2)
 
 /-- **Static corruption is a submodel of adaptive corruption** (HLM Lemma 4). -/
 theorem AdvModel.static_le_adaptive {H : Interface C} (ℓ : H.Port → Option ι) {Z : Set (Set ι)}

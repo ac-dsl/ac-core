@@ -53,8 +53,9 @@ every theorem is over an abstract `C`. ac-core changes only by agreement with th
   coproducts (CPTP has none), no iteration (answers are finite programs), no copying. Systems are
   call-return: a converter answers questions and never pushes to its outside.
 - **One notion of security, this one.** Security is an ε-2-cell against a class of distinguishers
-  (`Secure`, `Available`, `ConstructsAgainst`, `AdvConstructs`, `UCAdaptiveConstructs`). No package
-  may state security any other way; this is the reason the core exists.
+  (`Secure`, `Available`, `ConstructsAgainst`, `AdvConstructsAgainst`, `UCAdaptiveConstructs`, and
+  their special cases `Constructs`, `AdvConstructs`). No package may state security any other way;
+  this is the reason the core exists.
 - **No complexity or cost notion.** Restricted distinguishers are a class `𝒟`; composition theorems
   take closure-under-absorption hypotheses, which is where downstream efficiency enters.
 - **Corruption behaviour is data.** Passive, active, erasures: left to the protocol, deliberately open
@@ -88,15 +89,13 @@ every theorem is over an abstract `C`. ac-core changes only by agreement with th
   corruption or none). Which leaks and simulator views are meaningful without copying is unsettled.
 - **Asymptotics** (security parameter, negligible errors): a layer above the core, as families of
   the statements here indexed by `n`. Not started; no package owns it yet.
-- **Adaptive claims against a class** (gated: needs the user's agreement; from
-  `../ac-lang/plans/security-is-core.md`, subtask 5). `AdvConstructs` fixes availability's class to
-  `respecting ℓ (· = ∅) Z`, and `AdvConstructs.mono` asks for error bounds at every distinguisher.
-  So "adaptively secure against efficient distinguishers" cannot be stated cleanly. Proposed: a
-  restriction of an `AdvModel` (and of the availability class) by a class `𝒟`, and a `mono` whose
-  bounds are needed only on the class.
-- **§6 is unused so far.** No package states security against a class yet. The two ac-lang plans make
-  the cost models' budget classes exactly these classes; until then §6 is exercised only by its own
-  theorems.
+- **`UCAdaptiveConstructs` against a class**: it still fixes both classes. If a computational
+  UC-adaptive claim is ever needed, give it an `…Against` form as `AdvConstructs` has (agreed for
+  `AdvConstructs` on 2026-10-22; ask again for this one).
+- **§6 is unused so far.** No package states security against a class yet; for adaptive
+  constructions the core now can (`AdvConstructsAgainst`, `AdvConstructs.restrict`). The two ac-lang
+  plans make the cost models' budget classes exactly these classes; until then §6 is exercised only
+  by its own theorems.
 - **Candidate promotions from ac-lang**, only with the user's agreement: the generic corruption
   wrapper with its theorem `programmed ≈ default ; κ`, if it becomes *the* HLM encoding everyone
   uses; `pow` (n-fold power, `ACLang/Target/Pow`), whose `ConstructsAgainst.pow` holds only for all
@@ -133,6 +132,9 @@ Any package proving things over the core should know:
   reducible, yet `P ⊕ᵢ S` and `P ⊗ S` do not always unify; `AC/SysQ.lean` has lemmas for the cases
   met so far. Mathlib's `monoidal` treats braids as atoms and does not do the interchange of two
   atoms.
+- **`AdvConstructs` is a `def`, not an `abbrev`**, though it is `AdvConstructsAgainst` at HLM's
+  availability class: as a reducible `abbrev` it is unfolded during unification, and ac-lang's
+  generated adaptive statements no longer unify with `AdvConstructs …` (seen 2026-10-22).
 - **Errors are functions of the distinguisher** (`Err P := Distinguisher P → ℝ`); composites are
   sums `Σ εᵢ (αᵢ.comp D)`. Transfer along an absorbed converter is `dist_le_of_reindex`.
 - **`scripts/literate.py` is shared API**: ac-lang's `build.sh` calls it with `--root/--src/--out/
