@@ -62,7 +62,7 @@ variable (P : Interface C)
 /-- A **distinguisher** on `P`: a converter into the verdict interface. -/
 abbrev Distinguisher := Converter P Interface.verdict
 
-/-- An **error**: a bound for each distinguisher (D-20). A computational step's error is the
+/-- An **error**: a bound for each distinguisher. A computational step's error is the
 advantage of an explicit reduction built from the distinguisher. -/
 abbrev Err := Distinguisher P → ℝ
 

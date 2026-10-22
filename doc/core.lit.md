@@ -422,7 +422,7 @@ model.
 |---|---|---|
 | free interface `W`, input `corrupt` | honest-side ports labelled by the party they corrupt (`ℓ`) | same thing |
 | protocol engines as resources | corruptible protocols `ρ : HT ⟶ HU ⊕ A`, coPara 1-cells; real world `R̄ ≫ ρ̄` | reformulation, argued in the paper |
-| behaviour upon corruption (passive, active, erasures) | left to the protocol: not in the core | same thing (HLM: "one can model different types of corruption") |
+| behaviour upon corruption (passive, active, erasures) | left to the protocol: not in the core | left open on purpose (§9): HLM's systems may wait on the adversary, ours are call-return |
 | guarantee until `E_X ∨ E_Z` | against distinguishers that never corrupt a party of `X` and stay in `Z` | reformulation, **proved equivalent** (`respects_iff_until`) |
 | `σ_X` sees the inputs of parties outside `X` | the ideal is a family `F X`, given as data | same thing (HLM fn. 5) |
 | Def 7, Def 8, Def 9 | `AdvModel.Adaptive`, `AdvModel.Static`, `UCAdaptiveConstructs` | same thing |
@@ -520,6 +520,12 @@ model.
   quantum data. The core keeps both as data (the ideal family `F X`, the protocol's behaviour on
   corruption), so its definitions are not wrong for quantum. Which choices are *meaningful* for
   quantum is open research.
+- **Corruption behaviour.** HLM leave it free ("one can model different types of corruption"),
+  and so does the core. Their systems can wait on the adversary: an actively corrupted party's
+  inputs are "made available to A, who then decides". Ours are call-return: a converter answers and
+  never asks its outside. Such behaviour is therefore an *encoding* chosen by a protocol, for
+  instance answers the adversary programs in advance. The core fixes none, so that more general
+  encodings remain possible; each one carries its own justification.
 - **Asymptotics.** A security parameter, negligible errors and families of systems belong to a
   layer above the core. They are families of the statements above indexed by `n`.
 - **Instances.** Classical (VCVio) and quantum (physlib) models of §0, with their notions of

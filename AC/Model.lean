@@ -58,7 +58,7 @@ end Affine
 
 `case` takes the register *between* a left context `L` and a right context `R`, and the branch sees
 both contexts. That is what lets programs carry a state on one side and leftover data on the other
-without ever crossing them, so every rearrangement the core performs is an associator (§13.2).
+without ever crossing them, so every rearrangement the core performs is an associator (`AC/System/Prog.lean`).
 
 Classically `case f g` is `bind`: run `f`, read the value, run `g` on it. Quantumly it is the
 pinching sum `Σₓ gₓ ∘ (L ◁ (⟨x| · |x⟩ ▷ R)) ∘ f`, which is trace-preserving whenever `f` is. It is

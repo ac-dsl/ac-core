@@ -65,7 +65,7 @@ A **register** for the classical type `X`: an object `obj` holding a value of `X
 
 `case` takes the register *between* a left context `L` and a right context `R`, and the branch sees
 both contexts. That is what lets programs carry a state on one side and leftover data on the other
-without ever crossing them, so every rearrangement the core performs is an associator (§13.2).
+without ever crossing them, so every rearrangement the core performs is an associator (`AC/System/Prog.lean`).
 
 Classically `case f g` is `bind`: run `f`, read the value, run `g` on it. Quantumly it is the
 pinching sum `Σₓ gₓ ∘ (L ◁ (⟨x| · |x⟩ ▷ R)) ∘ f`, which is trace-preserving whenever `f` is. It is
@@ -869,7 +869,7 @@ abbrev Distinguisher := Converter P Interface.verdict
 ```
 <sub>`AC.Distinguisher` — AC/Security/Defs.lean:62</sub>
 
-An **error**: a bound for each distinguisher (D-20). A computational step's error is the
+An **error**: a bound for each distinguisher. A computational step's error is the
 advantage of an explicit reduction built from the distinguisher.
 
 ```lean
@@ -1278,7 +1278,7 @@ model.
 |---|---|---|
 | free interface `W`, input `corrupt` | honest-side ports labelled by the party they corrupt (`ℓ`) | same thing |
 | protocol engines as resources | corruptible protocols `ρ : HT ⟶ HU ⊕ A`, coPara 1-cells; real world `R̄ ≫ ρ̄` | reformulation, argued in the paper |
-| behaviour upon corruption (passive, active, erasures) | left to the protocol: not in the core | same thing (HLM: "one can model different types of corruption") |
+| behaviour upon corruption (passive, active, erasures) | left to the protocol: not in the core | left open on purpose (§9): HLM's systems may wait on the adversary, ours are call-return |
 | guarantee until `E_X ∨ E_Z` | against distinguishers that never corrupt a party of `X` and stay in `Z` | reformulation, **proved equivalent** (`respects_iff_until`) |
 | `σ_X` sees the inputs of parties outside `X` | the ideal is a family `F X`, given as data | same thing (HLM fn. 5) |
 | Def 7, Def 8, Def 9 | `AdvModel.Adaptive`, `AdvModel.Static`, `UCAdaptiveConstructs` | same thing |
@@ -1639,6 +1639,12 @@ theorem respects_iff_until (h0 : good ∅) (W W' : Converter Interface.empty P)
   quantum data. The core keeps both as data (the ideal family `F X`, the protocol's behaviour on
   corruption), so its definitions are not wrong for quantum. Which choices are *meaningful* for
   quantum is open research.
+- **Corruption behaviour.** HLM leave it free ("one can model different types of corruption"),
+  and so does the core. Their systems can wait on the adversary: an actively corrupted party's
+  inputs are "made available to A, who then decides". Ours are call-return: a converter answers and
+  never asks its outside. Such behaviour is therefore an *encoding* chosen by a protocol, for
+  instance answers the adversary programs in advance. The core fixes none, so that more general
+  encodings remain possible; each one carries its own justification.
 - **Asymptotics.** A security parameter, negligible errors and families of systems belong to a
   layer above the core. They are families of the statements above indexed by `n`.
 - **Instances.** Classical (VCVio) and quantum (physlib) models of §0, with their notions of

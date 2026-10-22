@@ -1,0 +1,160 @@
+# ac-core: state, pending work, and what dependents owe
+
+For agents picking up work on the AC stack. Keep it short; update it when an item lands or a decision
+is made. The account of the core is `doc/core.md` (generated from `doc/core.lit.md`); the history is
+in git. **§ Working on the stack applies to every package**, and the other `AGENTS.md` files point
+here.
+
+## Working on the stack
+
+These rules exist because decisions made in conversation were lost between sessions, more than once.
+
+1. **The repo is the memory.** Decisions, open points and findings go into the `AGENTS.md` of the
+   package they concern, or into a plan under its `plans/`, in the same commit as the work. Session
+   summaries and an agent's private memory are not a record. If something was decided in
+   conversation, write it down before the session ends.
+2. **Findings go where they belong.** Something found while working on a package that concerns
+   another one is added to that package's `AGENTS.md` ("Pending in …"). This is how what downstream
+   work learns reaches ac-core. Changes to ac-core's *code* still need the user's agreement; adding
+   to its pending list does not.
+3. **Check the whole stack.** After any change that something builds on, run
+   `ac-core/scripts/stack.sh`: every package, in dependency order, tests and doc checks included.
+   Every `build.sh` exits non-zero on failure.
+4. **Commit at every green step**, one subtask per commit, and never `git stash`, `reset` or
+   `checkout` over uncommitted work. Commit only when the user has allowed it for the task; if not,
+   say what is uncommitted.
+5. **Plans for other agents** live in `plans/` of the package they change. Each subtask has a goal,
+   files, and a *done when*; mark it `[~] (who, date)` when started and `[x] (commit)` when landed.
+   Questions only the user can answer are listed in the plan, not guessed.
+6. **Example-driven.** A feature for proofs is justified by an example that needs it; `../ac-otp` is
+   the first. Crypto definitions are battle-tested ones, ported faithfully (§ Constraints).
+
+## The stack
+
+`ac-core` ← `ac-lang` ← `ac-helpers`; `ac-classical` and `ac-quantum` depend on `ac-lang` +
+`ac-helpers`; `ac-otp` (the driving example) on `ac-classical`. ac-core fixes the security model and nothing else: the model (§0), systems and
+`Sys C` (§1–3), coPara (§4), security, availability, distinguisher classes, local protocols and
+adaptive corruption (§5–8). It depends on Mathlib only and contains **no instance of its model**:
+every theorem is over an abstract `C`. ac-core changes only by agreement with the user.
+
+## Constraints (do not relitigate)
+
+- **Single source of truth, kept lean.** This is where the theory is fixed, so it must stay small and
+  auditable (≈4,300 lines; CatCrypt's ~800K is the cautionary tale). Growth is an active cost:
+  estimate the lines before adding, and add nothing that makes the categorical structure "explode".
+  Instance-specific matters (corruption behaviours, efficiency, cost) go downstream.
+- **The categorical definitions are the definitions.** Security is an ε-2-cell of coPara, perfect
+  security a 2-cell; nothing is a theorem relating a separate "operational" layer.
+- **Battle-tested crypto.** Adaptive corruption is HLM Definition 7 (Hirt–Liu-Zhang–Maurer, TCC 2021)
+  with their §3 corruption model, ported piece by piece. No mixing of definitions from several
+  papers. Every place the translation is a reformulation is listed in `doc/core.lit.md` §8 and needs
+  a lemma or a paper argument.
+- **Model-generic, quantum-safe.** The model is an SMC with `Affine`, `Register`, `Accept`. No
+  coproducts (CPTP has none), no iteration (answers are finite programs), no copying. Systems are
+  call-return: a converter answers questions and never pushes to its outside.
+- **One notion of security, this one.** Security is an ε-2-cell against a class of distinguishers
+  (`Secure`, `Available`, `ConstructsAgainst`, `AdvConstructs`, `UCAdaptiveConstructs`). No package
+  may state security any other way; this is the reason the core exists.
+- **No complexity or cost notion.** Restricted distinguishers are a class `𝒟`; composition theorems
+  take closure-under-absorption hypotheses, which is where downstream efficiency enters.
+- **Corruption behaviour is data.** Passive, active, erasures: left to the protocol, deliberately open
+  (doc §9): since systems are call-return, a behaviour where a corrupted party waits on the adversary
+  is an encoding a protocol chooses (ac-lang justifies one, `programmed ≈ default ; κ`), and the core
+  fixes none. The leaky ideal is a family `F X` given as data.
+- **Layout.** Definitions in the `Defs` files (plus `Model`, `SetoidSMC`, `Sys`); every other file is
+  their theory. Statements on raw converters; equations proved in `SysQ` with `sysq`. Shared data as
+  section `variable`s, not bundled structures.
+- **Quotient vs setoid** is chosen on simplicity and proof cost alone; the user has no bias.
+- **Downstream proof time beats LOC here.** E.g. `parR` stays primitive rather than swap ≫ `parL` ≫
+  swap, which would put relay states into every concrete converter.
+- **Literate doc.** `doc/core.md` splices definitions and statements verbatim and is the basis of a
+  paper; it must never be stale. New public story-level declarations get a place in it.
+- **Hygiene.** No `sorry`; headline results use only `propext`, `Classical.choice`, `Quot.sound`.
+  `papers/` holds reference PDFs and is never committed; if a paper is missing, ask the user to drop
+  it there rather than scraping mirrors.
+
+## Pending in ac-core
+
+- **Argued on paper, not in Lean** (§8 table): corruptible protocols `ρ : HT ⟶ HU ⊕ A` as coPara
+  1-cells with extra outer ports, versus HLM's protocol engines as resources plus wiring.
+- **Until-projection** (`runUntil`, `respects_iff_until`) is defined by how a distinguisher runs
+  against the halted world, not as a stateful halting converter, and assumes a default answer `⊥` on
+  every port. Faithful in our view; a referee may ask.
+- **Parallel composition is ours** (`AdvConstructs.par`, T7): adversary structures combine as
+  `Z₁ ∩ Z₂`. Global thresholds ("≤ t corruptions overall") do not compose in parallel; that is
+  cryptographic, but the lifting lemma needs a paper argument. Likewise HLM Lemma 3's `seq` glosses
+  over exposing the inputs of parties outside `X`; `AdvConstructs.seq` makes it explicit.
+- **Quantum adaptive corruption**: open research, deprioritised (quantum AC papers use static
+  corruption or none). Which leaks and simulator views are meaningful without copying is unsettled.
+- **Asymptotics** (security parameter, negligible errors): a layer above the core, as families of
+  the statements here indexed by `n`. Not started; no package owns it yet.
+- **Adaptive claims against a class** (gated: needs the user's agreement; from
+  `../ac-lang/plans/security-is-core.md`, subtask 5). `AdvConstructs` fixes availability's class to
+  `respecting ℓ (· = ∅) Z`, and `AdvConstructs.mono` asks for error bounds at every distinguisher.
+  So "adaptively secure against efficient distinguishers" cannot be stated cleanly. Proposed: a
+  restriction of an `AdvModel` (and of the availability class) by a class `𝒟`, and a `mono` whose
+  bounds are needed only on the class.
+- **§6 is unused so far.** No package states security against a class yet. The two ac-lang plans make
+  the cost models' budget classes exactly these classes; until then §6 is exercised only by its own
+  theorems.
+- **Candidate promotions from ac-lang**, only with the user's agreement: the generic corruption
+  wrapper with its theorem `programmed ≈ default ; κ`, if it becomes *the* HLM encoding everyone
+  uses; `pow` (n-fold power, `ACLang/Target/Pow`), whose `ConstructsAgainst.pow` holds only for all
+  distinguishers.
+- **The paper** itself: `doc/core.md` is its skeleton; nothing written beyond it.
+- **Considered and declined** in the diet (do not redo without a new reason): `parR` via the swap
+  (above); bundling a construction's data into a `structure` (section variables read as well, and
+  error expressions got longer).
+
+## Requirements on dependent packages
+
+A model package (ac-classical, ac-quantum, …) must provide:
+
+- **The model**: `Category`, `MonoidalCategory`, `SymmetricCategory` and `AC.Model C` (`Affine`, with
+  the unit terminal; `Register C Bool`; `Accept`, a probability in `[0, 1]`).
+- **Registers** `AC.Register C X` for every classical type its programs branch on, with all six laws
+  (`case_point`, `comp_case`, `case_comp`, `case_context`, `whiskerLeft_case`,
+  `case_whiskerRight`). There is no η-law: `case` is not a coproduct, so a handler that reads and
+  forwards a classical value is not `≈` a pass.
+- **Its notion of efficiency**, if it wants computational security: distinguisher classes `𝒟`, and
+  proofs that they are closed under the absorptions `seq`/`par`/`frame` perform. Against all
+  distinguishers (`Constructs`) these hold by `simp`. Cost belongs to how a distinguisher is written
+  (a class of denotations of programs within a budget), not to the model's morphisms: a costed
+  Kleisli category `X → PMF (Y × Cost)` has no terminal unit, so it is not an `AC.Model`.
+- **Security in the core's terms only**: computational claims and assumptions conclude `Secure` /
+  `ConstructsAgainst` / `AdvConstructs` against those classes, never a notion of their own.
+- **Default answers** `dflt : ∀ i, 𝟙_ C ⟶ P.Out i` wherever it uses the until-projection reading.
+- **For quantum**: a justification of the ideal family `F X` and the corruption behaviour, since
+  HLM's choices copy data.
+
+Any package proving things over the core should know:
+
+- **Prove equations with `sysq`**, not raw `simp`: `Sys` and the quotient's monoidal instances are
+  reducible, yet `P ⊕ᵢ S` and `P ⊗ S` do not always unify; `AC/SysQ.lean` has lemmas for the cases
+  met so far. Mathlib's `monoidal` treats braids as atoms and does not do the interchange of two
+  atoms.
+- **Errors are functions of the distinguisher** (`Err P := Distinguisher P → ℝ`); composites are
+  sums `Σ εᵢ (αᵢ.comp D)`. Transfer along an absorbed converter is `dist_le_of_reindex`.
+- **`scripts/literate.py` is shared API**: ac-lang's `build.sh` calls it with `--root/--src/--out/
+  --module`. Directives `{{decl}}`, `{{stmt}}`, `{{full}}`, `{{example PATH#REGION}}` (with
+  `-- #region` / `-- #endregion`). Keep it backward compatible; ac-core's defaults must regenerate
+  `doc/core.md` byte for byte.
+- **The Mathlib pin is the stack's.** Dependents set `packagesDir = "../ac-core/.lake/packages"`, so
+  bumping Mathlib here bumps every package; build them all after a bump.
+
+## Pending elsewhere
+
+- **Packaging**: nothing is published. Dependents use `path = "../ac-core"` and the shared
+  `packagesDir`; both become git requires once ac-core is published.
+- **ac-otp**: the one-time pad on ac-core directly (`../ac-otp/AGENTS.md`); its findings come back
+  here.
+- **ac-quantum** (physlib) does not exist yet; it will be the first instance without copying, and the
+  real test of the "quantum-safe" constraint.
+- **Old repos** (`AC_DSL`, `AC_BB84`, `AC_Schnorr`) are reference material only.
+
+## Checking work
+
+`./build.sh` (≈20 s clean, Mathlib built; exits non-zero on failure) and
+`python3 scripts/literate.py --check`; regenerate with `python3 scripts/literate.py`. `#print axioms`
+on headline theorems should show the standard three. Since everything builds on the core, finish
+with `scripts/stack.sh`.
