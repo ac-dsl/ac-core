@@ -93,61 +93,36 @@ every theorem is over an abstract `C`. Every change to it needs the user's appro
 
 ## Pending in ac-core
 
-Three tasks from ac-otp, agreed with the user (2026-10-22): **1 first**, then 2, built on it; 3 is
-independent. The code still comes back with the numbers rule 0 asks for. None changes what a
-definition means or a theorem states: 1 and 2 are reducibility attributes and `rfl` equations, 3 a
-new proof principle derived from `≈`.
+Three tasks from ac-otp (findings C2–C4), agreed with the user and landed on 2026-10-22. None
+changes what a definition means or a theorem states. Baseline before them (clean `stack.sh`):
+ac-core 32 s, ac-lang 93 s, ac-helpers 5 s, ac-classical 14 s, ac-otp 26 s.
 
-- [ ] **1. Make `Converter.pair` and `Parties.tensor` transparent to `simp`** (ac-otp finding C4).
-  Both are plain `def`s (`AC/Security/Defs.lean`), so `(X.pair Y).State` and a local protocol's
-  state do not reduce at `simp`'s transparency: a morphism typed by the unfolded state silently fails
-  to unify with one typed through them, and the `simp` lemmas about it never fire (no error, no
-  progress). `simp only [Parties.tensor]` on a concrete tree gives type-incorrect terms
-  (`Parties.one.Party ⊕ Parties.one.Party` against the tree's own `Party`). ac-otp works around it by
-  defining its protocol as `relay ; (enc ‖ dec)` and proving the `Parties.tensor` form by `rfl`.
-  - *Do:* make `pair` (and `absorbR`/`absorbL`) `@[reducible]`, and `Parties.Party`, `iface`,
-    `tensor` reducible or, if reducibility on the recursion misbehaves, give them `@[simp]` equations
-    for both constructors, `State` and `init` included.
-  - *Watch:* the `AdvConstructs` lesson below (an `abbrev` broke unification in theorems taking
-    `fun X => …` arguments). Check that `par`, `frame`, `seq_local`, `tensor_comp`/`tensor_frame` and
-    the adaptive theorems elaborate as before.
-  - *Done when:* `scripts/stack.sh` is green with timings no worse than before (record both);
-    `(X.pair Y).State` and `(p.tensor π).State` reduce to their unfolded forms under
-    `with_reducible rfl` (a test); ac-otp defines `otp` with `Parties.tensor` and its proofs build
-    unchanged.
-- [ ] **2. Computing a concrete composite's step** (ac-otp finding C3). Composites (`comp`, `parL`,
-  `parR`, `relay`, `toRes`, `attach`, `restrictL/R`) are `@[reducible]` and the `run` lemmas are
-  stated on projections, so `simp` reduces `(α.comp β).answer k` to its field before `run_subst` can
-  match, and stalls on `eval (subst …)`; unfolding everything fails at max recursion depth (228k
-  heartbeats). `toRes_comp` cannot fire under `simp` for the same reason. The fix leaves the
-  composites' reducibility alone (changing it is a larger question) and states their projections.
-  - *Do:* move the model-generic part of `../ac-otp/ACOtp/Run.lean` here (~40 lines): the
-    projections as `rfl` equations (`comp_answer`, `relay_answer`, `toRes_step`, `toConv_answer`,
-    `attach_step'`, `restrictL_step`/`restrictR_step`), port equations for the core's relabellings
-    (`Relabel.mid` and the unitors, associators, braiding), the `ac_unfold` tactic (`simp` with
-    `proj := false` and these), and `equiv_of_hom : W.toRes = R → W'.toRes = R' → Resource.Hom R R'
-    → W ≈ W'` (3 lines). After task 1, `pair` and `Parties.tensor` unfold into these composites, so
-    the set covers them; check that, and add their equations if task 1 took the equation route.
-  - *Done when:* ac-otp's `Run.lean` keeps only the model-specific `det_norm` (for ac-classical), its
-    proofs build unchanged, and its hand-written `rw` into `attach` form (`real_toRes`) is replaced by
-    `ac_unfold`; heartbeats of ac-otp's simulations before and after are recorded.
-- [ ] **3. Simulations up to an invariant** (ac-otp finding C2). A `Resource.Hom` must commute from
-  every state, reachable or not, so a world with unreachable states (a simulator that draws lazily or
-  defers what the parties did) has no simulation even when it is `≈` to the other. ac-otp works
-  around it with an extra hand-written resource whose state type rules them out, and one more
-  simulation (7.3k heartbeats). AC_DSL had the fix, never ported: `Resource.HomOn`
-  (`../AC_DSL/core/AcCore/Laws.lean`, ~90 lines). The invariant is a *normaliser*
-  `I : State ⟶ State`: idempotent, fixing `init`, a step from a normal state landing on a normal
-  state; the simulation need commute only from normal states. All of it is equations in `C`, so it
-  is model-generic (quantumly too), and in `KlPMF` `I` may itself be a kernel. AC_BB84 used it
-  (`AcBB84/Proofs/Post.lean`), with `Resource.CongrOn` (a resource ≈ its normalised version).
-  - *Do:* port `Resource.HomOn` and `HomOn.equiv` (through `normal`, `run_normal`, `normalHom`);
-    port `Congr`/`CongrOn` only if an example needs them. A place in `doc/core.md` §2 next to
-    `Converter.Hom.equiv`, with one sentence on why every state counts.
-  - *Done when:* in ac-otp, the security proof drops `idealF` for one `HomOn` from the ideal world
-    (normaliser: nothing sent, forget `c`), heartbeats before and after recorded; and a simulator
-    that draws `c` at `init`, not provable with `Resource.Hom`, is proved with the random normaliser
-    "nothing sent, redraw `c`" (argued on paper, 2026-10-22; check it).
+- [x] **1. `pair`, `absorbR/L`, `Parties.Party/iface/tensor` are `@[reducible]`** (`b3fc97c`). The
+  recursion reduces as it should (tests by `with_reducible rfl` in `Compose.lean`, `Protocol.lean`);
+  ac-otp defines `otp` with `Parties.tensor`. One cost: `simp` now sees `(W.pair W').q` as a `comp`,
+  so lemmas on `pair` (`q_pair`) lose to `q_comp`; rewrite with them first (`pair_absorbR/L`).
+  Timing: ac-core 37 s against 37 s (alternating A/B); ac-lang, each module elaborated
+  sequentially, 223.9 s against 226.1 s. Whole clean builds vary by ±15% with load: compare A/B.
+- [x] **2. Computing a composite's step** (`59e50aa`). Projections as `rfl` equations next to their
+  definitions (`comp_answer`, `toRes_step`, `toConv_answer`, `relay_answer`, `restrictL/R_step`,
+  `Relabel.mid_f_*`), and `AC/Unfold.lean`: `equiv_of_hom` and `ac_unfold`, which also unfolds
+  `pair`/`absorb`/`tensor` and evaluates through `eval_subst`, so `(W.comp α).toRes` computes with
+  no rewriting into `attach` form. *Declined:* port equations for the other relabellings: no example
+  uses them, and in the default set they cost the pad's simulations 7%. The larger set costs ac-otp
+  3–5% heartbeats (`realBlocked_idealBlocked` 25.3k → 26.2k), the price of dropping its hand-written
+  `rw`s. Stack: 32/91/4/12/24 s.
+- [x] **3. Simulations up to an invariant** (stack: 31/91/4/11/23 s). `Resource.HomOn` (`Laws.lean`),
+  `HomOn.obs_eq` (`Equiv.lean`), `equiv_of_homOn` (`Unfold.lean`); doc §3 next to
+  `Converter.Hom.equiv`. *Changed from AC_DSL:* no `idem` field and no `run_normal` induction. The
+  proof is two ordinary simulations through the resource that normalises before each step,
+  `normalSelf` (`h := I`) and `normalHom` (`h := I ≫ h`), so idempotence is never used; 60 lines
+  with `obs_eq` and `equiv_of_homOn`, against AC_DSL's 90. In ac-otp: the pad is one `HomOn` from the ideal world (`idealF`, `tapF` and one
+  simulation gone), and a simulator that draws `c` eagerly at `init`, which no `Resource.Hom`
+  proves, is proved with the kernel normaliser "nothing sent, redraw `c`" (`otp_secure_eager`).
+  *Cost:* the `HomOn` takes 22.7k heartbeats against 11.8k for the two simulations it replaces,
+  because `step_I` and `step` each compute every step. For a world whose bad states a flat resource
+  can rule out, that route stays cheaper; `HomOn` is for what it cannot do (the eager simulator,
+  22.6k).
 
 - **Argued on paper, not in Lean** (§8 table): corruptible protocols `ρ : HT ⟶ HU ⊕ A` as coPara
   1-cells with extra outer ports, versus HLM's protocol engines as resources plus wiring.
@@ -175,15 +150,17 @@ new proof principle derived from `≈`.
   distinguishers.
 - **From ac-otp** (2026-10-22; details and numbers in `../ac-otp/AGENTS.md`, findings C1–C7). The
   pad is proved on the core as it is: Kleisli state maps (`Resource.Hom` in `KlPMF`) are stochastic
-  simulations, and the coupling is one. Tasks 1–3 above come from it; the rest:
+  simulations, and the coupling is one. Tasks 1–3 above came from it; the rest:
   - *Blockers up to `≈`* (C5). `seq` needs the blockers to agree syntactically at the joint, and
     `of_equiv` moves only `π` and `σ`; ac-otp restated the pad to fit `frame`'s `βKEY ‖ βAUT`.
     Candidate promotion: ac-lang's `ConstructsAgainst.retarget` (with `congr_block`), or an
     `of_equiv` for `βR`, `βF`.
   - *For the record* (C6): availability via `Secure.available_of_equiv` cost a tenth of a direct
     proof (2.7k vs 24.8k heartbeats); `seq`, `par`, `frame`, `mono` with their `by simp` closures
-    cost under 500 each. Small frictions (C7): `AC.dist` clashes with Mathlib's `dist` under
-    `open AC`; no dot notation for `Converter.Equiv.symm`/`trans` on `h : α ≈ β`.
+    cost under 500 each.
+  - *Not proposed* (rule 0: neither security nor speed): C7's frictions, `AC.dist` clashing with
+    Mathlib's `dist` under `open AC` and no dot notation for `Converter.Equiv.symm`/`trans` on
+    `h : α ≈ β`. C5 stays a candidate until a second example needs it.
 - **The paper** itself: `doc/core.md` is its skeleton; nothing written beyond it.
 - **Considered and declined** in the diet (do not redo without a new reason): `parR` via the swap
   (above); bundling a construction's data into a `structure` (section variables read as well, and

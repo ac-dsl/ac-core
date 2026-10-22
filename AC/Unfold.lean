@@ -33,6 +33,12 @@ theorem equiv_of_hom {W W' : Converter Interface.empty Q} {R R' : Resource Q}
     (hW : W.toRes = R) (hW' : W'.toRes = R') (H : Resource.Hom R R') : W ≈ W' :=
   resource_equiv_iff.2 fun D => by rw [obs_comp, obs_comp, hW, hW']; exact (H.under D).obs_eq
 
+/-- A simulation up to an invariant between resources `R` and `R'` that are `W.toRes` and
+`W'.toRes` gives `W ≈ W'`. -/
+theorem equiv_of_homOn {W W' : Converter Interface.empty Q} {R R' : Resource Q}
+    (hW : W.toRes = R) (hW' : W'.toRes = R') (H : Resource.HomOn R R') : W ≈ W' :=
+  resource_equiv_iff.2 fun D => by rw [obs_comp, obs_comp, hW, hW']; exact H.obs_eq D
+
 /-- **Unfold a step** of a stack of converters on a resource into morphisms of the model. Extra
 lemmas (the leaves' answers, as equations) go in the brackets. -/
 syntax (name := acUnfold) "ac_unfold" (" [" Lean.Parser.Tactic.simpLemma,* "]")? : tactic
