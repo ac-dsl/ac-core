@@ -13,6 +13,7 @@
 | §3 `Sys C` | `AC/Sys.lean` (the theorem) | `AC/Sys/Lemmas.lean`; `AC/SysQ.lean` (equations, up to `≈`) |
 | §4 coPara | `AC/CoPara/Defs.lean` | `AC/CoPara.lean` (the bicategory) |
 | §5–8 security, adaptive corruption | `AC/Security/Defs.lean` | `AC/Security/*.lean` |
+| tooling: a composite's step | — | `AC/Unfold.lean` (`ac_unfold`, `equiv_of_hom`) |
 -/
 import AC.Model
 import AC.System.Defs
@@ -35,3 +36,4 @@ import AC.Security.Categorical
 import AC.Security.Protocol
 import AC.Security.Adaptive
 import AC.Security.Halting
+import AC.Unfold

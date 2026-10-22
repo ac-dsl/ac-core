@@ -359,6 +359,11 @@ The **relay** of a relabelling: pass the question at `j` to `m.f j`, and its ans
 ```
 <sub>`AC.Converter.relay` — AC/System/Defs.lean:268</sub>
 
+In a concrete proof, a simulation is checked step by step, so a composite's step has to be
+computed. The tactic `ac_unfold` (`AC/Unfold.lean`) does this: it rewrites a step of a stack of
+`attach`es, `comp`s, `par`s, relays, pairs and local protocols into a composite of morphisms of `C`,
+for the model's own normal form to finish.
+
 ---
 
 ## §3 The system category
@@ -450,7 +455,7 @@ For resources, a side interface adds nothing, so equality *is* indistinguishabil
 theorem resource_equiv_iff {W W' : Converter Interface.empty Q} :
     W ≈ W' ↔ ∀ D : Converter Q Interface.verdict, obs (W.comp D) = obs (W'.comp D) := ⋯
 ```
-<sub>`AC.resource_equiv_iff` — AC/SysQ.lean:179</sub>
+<sub>`AC.resource_equiv_iff` — AC/SysQ.lean:196</sub>
 
 ### `Sys(C)` is a symmetric monoidal category
 
@@ -596,7 +601,7 @@ instance : SymmetricCategory (Q 𝒞) where ⋯
 ```lean
 abbrev SysQ := (Sys C).Q
 ```
-<sub>`AC.SysQ` — AC/SysQ.lean:49</sub>
+<sub>`AC.SysQ` — AC/SysQ.lean:66</sub>
 
 Every equation between systems from here on is proved in `SysQ C`: both sides are sent to the
 quotient (`Converter.q`), where stacking is composition, `‖` is the tensor, relays are the structural
@@ -606,7 +611,7 @@ isomorphisms, and Mathlib's monoidal lemmas do the bookkeeping. Distances only s
 theorem dist_q {D : Converter P Interface.verdict} {W₁ W₂ V₁ V₂ : Converter Interface.empty P}
     (h₁ : W₁.q = V₁.q) (h₂ : W₂.q = V₂.q) : dist D W₁ W₂ = dist D V₁ V₂ := ⋯
 ```
-<sub>`AC.dist_q` — AC/SysQ.lean:149</sub>
+<sub>`AC.dist_q` — AC/SysQ.lean:166</sub>
 
 `SysQ C` is **observational**: it has a verdict object, and probabilities of acceptance.
 

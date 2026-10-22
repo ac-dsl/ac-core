@@ -115,6 +115,11 @@ associator, unitors and braiding of `⊕ᵢ` are relays.
 
 {{full AC.Converter.relay}}
 
+In a concrete proof, a simulation is checked step by step, so a composite's step has to be
+computed. The tactic `ac_unfold` (`AC/Unfold.lean`) does this: it rewrites a step of a stack of
+`attach`es, `comp`s, `par`s, relays, pairs and local protocols into a composite of morphisms of `C`,
+for the model's own normal form to finish.
+
 ---
 
 ## §3 The system category

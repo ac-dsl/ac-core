@@ -72,6 +72,19 @@ theorem run_comp_answer (α : Converter P Q) (β : Converter Q S) (R : Resource 
   simp only [Converter.comp, run_comp, run_precomp, run_subst, run_ret]
   simp only [Category.assoc]
 
+/-! ## Projections, as equations
+
+The composites are reducible, so `simp` reduces a projection of one (`(α.comp β).answer k`) to its
+field before a lemma about the projection can match. `ac_unfold` (`AC/Unfold.lean`) keeps
+projections (`proj := false`) and rewrites them with these instead. -/
+
+theorem comp_answer (α : Converter P Q) (β : Converter Q S) (k : S.Port) :
+    (α.comp β).answer k = ((subst α.answer (β.answer k)).precomp
+      (α_ (S.In k) β.State α.State).inv).comp (.ret (α_ (S.Out k) β.State α.State).hom) := rfl
+
+theorem toRes_step (W : Converter (Interface.empty (C := C)) Q) (i : Q.Port) :
+    W.toRes.step i = (W.answer i).eval := rfl
+
 /-! ## Resources are converters out of `∅` -/
 
 /-- A resource, as a converter out of `∅`: each step is a program that asks nothing. -/
@@ -81,6 +94,8 @@ theorem run_comp_answer (α : Converter P Q) (β : Converter Q S) (R : Resource 
   answer i := .ret (R.step i)
 
 @[simp] theorem Resource.toConv_toRes (R : Resource P) : R.toConv.toRes = R := rfl
+
+theorem toConv_answer (R : Resource P) (i : P.Port) : R.toConv.answer i = .ret (R.step i) := rfl
 
 /-- Substituting a resource's programs and evaluating is running against the resource. -/
 theorem eval_subst (W : Converter (Interface.empty (C := C)) Q) {A B : C} (p : Prog Q A B) :

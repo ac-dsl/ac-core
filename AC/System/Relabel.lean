@@ -126,6 +126,11 @@ omit [Category.{v} C] [MonoidalCategory C] in
 
 end Relabel
 
+/-- A relay's answer, as an equation (see `comp_answer`). -/
+theorem relay_answer (m : Relabel P Q) (j : Q.Port) : (Converter.relay m).answer j =
+    .call (m.f j) (𝟙_ C) ((ρ_ (Q.In j)).hom ≫ eqToHom (m.hIn j) ≫ (λ_ _).inv)
+      (.ret ((λ_ _).hom ≫ eqToHom (m.hOut j).symm ≫ (ρ_ (Q.Out j)).inv)) := rfl
+
 /-! ## Renaming programs and restricting resources -/
 
 /-- Rename the questions a program asks of `Q` to the ports of `P` realising them. -/

@@ -43,6 +43,23 @@ variable {C : Type u} [Category.{v} C] [MonoidalCategory C]
     | .inr (.inl _) => rfl
     | .inr (.inr _) => rfl
 
+section ports
+
+variable (H E H' E' : Interface C)
+
+omit [Category.{v} C] [MonoidalCategory C]
+
+theorem Relabel.mid_f_ll (h : H.Port) : (Relabel.mid H E H' E').f (.inl (.inl h)) = .inl (.inl h) :=
+  rfl
+theorem Relabel.mid_f_lr (h : H'.Port) : (Relabel.mid H E H' E').f (.inl (.inr h)) = .inr (.inl h) :=
+  rfl
+theorem Relabel.mid_f_rl (e : E.Port) : (Relabel.mid H E H' E').f (.inr (.inl e)) = .inl (.inr e) :=
+  rfl
+theorem Relabel.mid_f_rr (e : E'.Port) : (Relabel.mid H E H' E').f (.inr (.inr e)) = .inr (.inr e) :=
+  rfl
+
+end ports
+
 variable [SymmetricCategory C] [Model C] {P Q S : Interface C}
 
 variable (C) in

@@ -103,6 +103,12 @@ end run
   init := R.init
   step i := R.step (.inr i)
 
+theorem restrictL_step {P' : Interface C} (R : Resource (P ⊕ᵢ P')) (i : P.Port) :
+    R.restrictL.step i = R.step (.inl i) := rfl
+
+theorem restrictR_step {P' : Interface C} (R : Resource (P ⊕ᵢ P')) (i : P'.Port) :
+    R.restrictR.step i = R.step (.inr i) := rfl
+
 @[simp] theorem run_embedL {P' : Interface C} (R : Resource (P ⊕ᵢ P')) {A B : C}
     (p : Prog P A B) : run R p.embedL = run R.restrictL p := by
   induction p with
