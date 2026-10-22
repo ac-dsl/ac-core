@@ -59,6 +59,10 @@ section pair
 variable {H E H' E' K F K' F' : Interface C}
 variable (W : Converter Interface.empty (H ⊕ᵢ E)) (W' : Converter Interface.empty (H' ⊕ᵢ E'))
 
+/-- `pair` is reducible: its state is the components' states, seen by `simp` and unification
+(a test). -/
+example : (W.pair W').State = 𝟙_ C ⊗ (W'.State ⊗ (W.State ⊗ 𝟙_ C)) := by with_reducible rfl
+
 theorem q_pair : (W.pair W').q = (λ_ (𝟙_ _)).inv ≫ (W.q ⊗ₘ W'.q) ≫ tensorμ H.q E.q H'.q E'.q := by
   simp only [Converter.pair, Converter.q_comp, Converter.q_parL, Converter.q_parR, q_leftUnitorInv,
     q_relay_mid, tensorHom_def, Category.assoc]
@@ -66,12 +70,14 @@ theorem q_pair : (W.pair W').q = (λ_ (𝟙_ _)).inv ≫ (W.q ⊗ₘ W'.q) ≫ t
 
 /-- **Absorbing the right component.** -/
 theorem pair_absorbR : (W.pair W').q = W.q ≫ (W'.absorbR H E).q := by
-  simp only [q_pair, Converter.absorbR, Converter.q_comp, Converter.q_parR, q_rightUnitorInv,
+  rw [q_pair]
+  simp only [Converter.absorbR, Converter.q_comp, Converter.q_parR, q_rightUnitorInv,
     q_relay_mid, tensorHom_def, Category.assoc, unitors_inv_equal, ← rightUnitor_inv_naturality_assoc]
 
 /-- **Absorbing the left component.** -/
 theorem pair_absorbL : (W.pair W').q = W'.q ≫ (W.absorbL H' E').q := by
-  simp only [q_pair, Converter.absorbL, Converter.q_comp, Converter.q_parL, q_leftUnitorInv,
+  rw [q_pair]
+  simp only [Converter.absorbL, Converter.q_comp, Converter.q_parL, q_leftUnitorInv,
     q_relay_mid, tensorHom_def', Category.assoc, ← leftUnitor_inv_naturality_assoc]
 
 variable {W W'}

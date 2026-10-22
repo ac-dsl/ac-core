@@ -1010,7 +1010,7 @@ theorem Secure.available (h : Secure 𝒟s R π F σ εs) {δ : Err (HF ⊕ᵢ Z
     (hD : ∀ D ∈ 𝒟a, (Converter.parR HF βR).comp D ∈ 𝒟s := by simp) :
     Available 𝒟a R π F βR βF (fun D => εs ((Converter.parR HF βR).comp D) + δ D) := ⋯
 ```
-<sub>`AC.Secure.available` — AC/Security/Compose.lean:152</sub>
+<sub>`AC.Secure.available` — AC/Security/Compose.lean:158</sub>
 
 **Perfectly blocking-natural simulators give availability for free**: if `σ ; βR ≈ βF`, security
 implies availability, with the security error at the blocked distinguisher.
@@ -1020,7 +1020,7 @@ theorem Secure.available_of_equiv (h : Secure 𝒟s R π F σ εs) (hβ : σ.com
     (hD : ∀ D ∈ 𝒟a, (Converter.parR HF βR).comp D ∈ 𝒟s := by simp) :
     ConstructsAgainst 𝒟a 𝒟s R π F βR βF σ (fun D => εs ((Converter.parR HF βR).comp D)) εs where ⋯
 ```
-<sub>`AC.Secure.available_of_equiv` — AC/Security/Compose.lean:163</sub>
+<sub>`AC.Secure.available_of_equiv` — AC/Security/Compose.lean:169</sub>
 
 Constructions see the protocol and the simulator only up to `≈`:
 
@@ -1031,7 +1031,7 @@ to `≈`.
 theorem ConstructsAgainst.of_equiv (h : ConstructsAgainst 𝒟a 𝒟s R π F βR βF σ εa εs) (hπ : π ≈ π')
     (hσ : σ ≈ σ') : ConstructsAgainst 𝒟a 𝒟s R π' F βR βF σ' εa εs where ⋯
 ```
-<sub>`AC.ConstructsAgainst.of_equiv` — AC/Security/Compose.lean:143</sub>
+<sub>`AC.ConstructsAgainst.of_equiv` — AC/Security/Compose.lean:149</sub>
 
 ### Composition
 
@@ -1047,7 +1047,7 @@ theorem ConstructsAgainst.refl (𝒟a : Set (Distinguisher (HR ⊕ᵢ Z)))
     (β : Converter ER Z) :
     ConstructsAgainst 𝒟a 𝒟s R (Converter.id HR) R β β (Converter.id ER) (fun _ => 0) (fun _ => 0) where ⋯
 ```
-<sub>`AC.ConstructsAgainst.refl` — AC/Security/Compose.lean:177</sub>
+<sub>`AC.ConstructsAgainst.refl` — AC/Security/Compose.lean:183</sub>
 
 **`seq`: constructions compose, and the errors add — each at an absorbed distinguisher.**
 
@@ -1066,7 +1066,7 @@ theorem ConstructsAgainst.seq (h₁ : ConstructsAgainst 𝒟₁a 𝒟₁s R π T
       (fun D => ε₁a ((ρ.parL Z).comp D) + ε₂a D)
       (fun D => ε₁s ((ρ.parL ER).comp D) + ε₂s ((Converter.parR HU σ).comp D)) where ⋯
 ```
-<sub>`AC.ConstructsAgainst.seq` — AC/Security/Compose.lean:196</sub>
+<sub>`AC.ConstructsAgainst.seq` — AC/Security/Compose.lean:202</sub>
 
 Two resources side by side form a pair, with honest ports grouped with honest ports and
 adversarial with adversarial: the tensor of coPara 1-cells.
@@ -1075,7 +1075,7 @@ adversarial with adversarial: the tensor of coPara 1-cells.
 with adversarial ports.
 
 ```lean
-def Converter.pair (X : Converter Interface.empty (H ⊕ᵢ E))
+@[reducible] def Converter.pair (X : Converter Interface.empty (H ⊕ᵢ E))
     (X' : Converter Interface.empty (H' ⊕ᵢ E')) :
     Converter Interface.empty ((H ⊕ᵢ H') ⊕ᵢ (E ⊕ᵢ E')) :=
   (((Converter.relay (Relabel.leftUnitorInv Interface.empty)).comp (X.parL Interface.empty)).comp
@@ -1102,7 +1102,7 @@ theorem ConstructsAgainst.par (h₁ : ConstructsAgainst 𝒟₁a 𝒟₁s X π Y
       (fun D => ε₁s (((X'.comp (π'.parL EX')).absorbR HY EX).comp D) +
         ε₂s (((Y.comp (Converter.parR HY σ)).absorbL HY' EX').comp D)) where ⋯
 ```
-<sub>`AC.ConstructsAgainst.par` — AC/Security/Compose.lean:235</sub>
+<sub>`AC.ConstructsAgainst.par` — AC/Security/Compose.lean:241</sub>
 
 **`frame`: a construction stays valid beside an untouched resource `W`.** The error is the
 step's own, at the distinguisher with `W` absorbed.
@@ -1121,7 +1121,7 @@ theorem ConstructsAgainst.frame (h : ConstructsAgainst 𝒟₁a 𝒟₁s X π Y 
         (Converter.parR H' βW)).absorbR HY Z).comp D))
       (fun D => ε₁s (((W.comp ((Converter.id H').parL E')).absorbR HY EX).comp D)) := ⋯
 ```
-<sub>`AC.ConstructsAgainst.frame` — AC/Security/Compose.lean:266</sub>
+<sub>`AC.ConstructsAgainst.frame` — AC/Security/Compose.lean:272</sub>
 
 Admissible simulators are closed under what `seq` and `par` do to them:
 
@@ -1156,7 +1156,7 @@ theorem ConstructsAgainst.mono (h : ConstructsAgainst 𝒟a 𝒟s R π F βR βF
     (ha : 𝒟a' ⊆ 𝒟a) (hs : 𝒟s' ⊆ 𝒟s) (hεa : ∀ D ∈ 𝒟a', εa D ≤ εa' D)
     (hεs : ∀ D ∈ 𝒟s', εs D ≤ εs' D) : ConstructsAgainst 𝒟a' 𝒟s' R π F βR βF σ εa' εs' where ⋯
 ```
-<sub>`AC.ConstructsAgainst.mono` — AC/Security/Compose.lean:136</sub>
+<sub>`AC.ConstructsAgainst.mono` — AC/Security/Compose.lean:142</sub>
 
 The core never says what "efficient" means. A composition theorem against classes holds whenever
 the classes are closed under the absorptions its proof performs: the hypotheses `ca` and `cs` of
@@ -1190,7 +1190,7 @@ inductive Parties where
 The honest interface of a party structure: each party's interface, side by side.
 
 ```lean
-def Parties.iface : (p : Parties) → (p.Party → Interface C) → Interface C
+@[reducible] def Parties.iface : (p : Parties) → (p.Party → Interface C) → Interface C
   | .one, H => H ()
   | .both p q, H => p.iface (fun i => H (.inl i)) ⊕ᵢ q.iface (fun i => H (.inr i))
 ```
@@ -1199,7 +1199,7 @@ def Parties.iface : (p : Parties) → (p.Party → Interface C) → Interface C
 **The converter of a local protocol**: one converter per party, side by side.
 
 ```lean
-def Parties.tensor : (p : Parties) → {H H' : p.Party → Interface C} →
+@[reducible] def Parties.tensor : (p : Parties) → {H H' : p.Party → Interface C} →
     (∀ i, Converter (H i) (H' i)) → Converter (p.iface H) (p.iface H')
   | .one, _, _, π => π ()
   | .both p q, _, _, π => (p.tensor fun i => π (.inl i)).par (q.tensor fun i => π (.inr i))
@@ -1215,7 +1215,7 @@ theorem Parties.tensor_id : (p : Parties) → (H : p.Party → Interface C) →
     p.tensor (fun i => Converter.id (H i)) ≈ Converter.id (p.iface H)
   ⋯
 ```
-<sub>`AC.Parties.tensor_id` — AC/Security/Protocol.lean:40</sub>
+<sub>`AC.Parties.tensor_id` — AC/Security/Protocol.lean:50</sub>
 
 **The tensor preserves composition**: stacking two local protocols is stacking party by
 party.
@@ -1226,7 +1226,7 @@ theorem Parties.tensor_comp : (p : Parties) → {H H' H'' : p.Party → Interfac
     p.tensor (fun i => (π i).comp (ρ i)) ≈ (p.tensor π).comp (p.tensor ρ)
   ⋯
 ```
-<sub>`AC.Parties.tensor_comp` — AC/Security/Protocol.lean:48</sub>
+<sub>`AC.Parties.tensor_comp` — AC/Security/Protocol.lean:58</sub>
 
 Parties over disjoint structures run side by side.
 
@@ -1254,7 +1254,7 @@ theorem Constructs.seq_local {R : Converter Interface.empty (p.iface HR ⊕ᵢ E
       (fun D => ε₁a (((p.tensor ρ).parL Z).comp D) + ε₂a D)
       (fun D => ε₁s (((p.tensor ρ).parL ER).comp D) + ε₂s ((Converter.parR _ σ).comp D)) := ⋯
 ```
-<sub>`AC.Constructs.seq_local` — AC/Security/Protocol.lean:63</sub>
+<sub>`AC.Constructs.seq_local` — AC/Security/Protocol.lean:73</sub>
 
 **`frame` for local protocols**: parties `q` that are not involved run the identity.
 
@@ -1265,7 +1265,7 @@ theorem Parties.tensor_frame (p q : Parties) {H H' : p.Party → Interface C}
       (fun | .inl i => π i | .inr j => Converter.id (K j)) ≈
       (p.tensor π).par (Converter.id (q.iface K)) := ⋯
 ```
-<sub>`AC.Parties.tensor_frame` — AC/Security/Protocol.lean:78</sub>
+<sub>`AC.Parties.tensor_frame` — AC/Security/Protocol.lean:88</sub>
 
 ---
 

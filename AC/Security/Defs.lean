@@ -34,7 +34,7 @@ variable {H E H' E' : Interface C}
 
 /-- **`[X, X']`**: two resources side by side, honest ports with honest ports, adversarial ports
 with adversarial ports. -/
-def Converter.pair (X : Converter Interface.empty (H ⊕ᵢ E))
+@[reducible] def Converter.pair (X : Converter Interface.empty (H ⊕ᵢ E))
     (X' : Converter Interface.empty (H' ⊕ᵢ E')) :
     Converter Interface.empty ((H ⊕ᵢ H') ⊕ᵢ (E ⊕ᵢ E')) :=
   (((Converter.relay (Relabel.leftUnitorInv Interface.empty)).comp (X.parL Interface.empty)).comp
@@ -42,13 +42,13 @@ def Converter.pair (X : Converter Interface.empty (H ⊕ᵢ E))
 
 /-- The right component, absorbed: a converter that runs `W'` itself beside what it is attached
 to. -/
-def Converter.absorbR (W' : Converter Interface.empty (H' ⊕ᵢ E')) (H E : Interface C) :
+@[reducible] def Converter.absorbR (W' : Converter Interface.empty (H' ⊕ᵢ E')) (H E : Interface C) :
     Converter (H ⊕ᵢ E) ((H ⊕ᵢ H') ⊕ᵢ (E ⊕ᵢ E')) :=
   ((Converter.relay (Relabel.rightUnitorInv (H ⊕ᵢ E))).comp (Converter.parR (H ⊕ᵢ E) W')).comp
     (Converter.relay (Relabel.mid H E H' E'))
 
 /-- The left component, absorbed. -/
-def Converter.absorbL (W : Converter Interface.empty (H ⊕ᵢ E)) (H' E' : Interface C) :
+@[reducible] def Converter.absorbL (W : Converter Interface.empty (H ⊕ᵢ E)) (H' E' : Interface C) :
     Converter (H' ⊕ᵢ E') ((H ⊕ᵢ H') ⊕ᵢ (E ⊕ᵢ E')) :=
   ((Converter.relay (Relabel.leftUnitorInv (H' ⊕ᵢ E'))).comp (W.parL (H' ⊕ᵢ E'))).comp
     (Converter.relay (Relabel.mid H E H' E'))
@@ -111,7 +111,7 @@ inductive Parties where
   | both (p q : Parties) : Parties
 
 /-- The parties of a party structure. -/
-def Parties.Party : Parties → Type
+@[reducible] def Parties.Party : Parties → Type
   | .one => Unit
   | .both p q => p.Party ⊕ q.Party
 
@@ -120,12 +120,12 @@ section closed
 variable [SymmetricCategory C] [Model C]
 
 /-- The honest interface of a party structure: each party's interface, side by side. -/
-def Parties.iface : (p : Parties) → (p.Party → Interface C) → Interface C
+@[reducible] def Parties.iface : (p : Parties) → (p.Party → Interface C) → Interface C
   | .one, H => H ()
   | .both p q, H => p.iface (fun i => H (.inl i)) ⊕ᵢ q.iface (fun i => H (.inr i))
 
 /-- **The converter of a local protocol**: one converter per party, side by side. -/
-def Parties.tensor : (p : Parties) → {H H' : p.Party → Interface C} →
+@[reducible] def Parties.tensor : (p : Parties) → {H H' : p.Party → Interface C} →
     (∀ i, Converter (H i) (H' i)) → Converter (p.iface H) (p.iface H')
   | .one, _, _, π => π ()
   | .both p q, _, _, π => (p.tensor fun i => π (.inl i)).par (q.tensor fun i => π (.inr i))

@@ -37,6 +37,16 @@ theorem Parties.tensor_both (p q : Parties) {H H' : (Parties.both p q).Party →
     (Parties.both p q).tensor π =
       (p.tensor fun i => π (.inl i)).par (q.tensor fun i => π (.inr i)) := rfl
 
+/-- `Parties.Party`, `iface` and `tensor` are reducible: a local protocol's parties, interface and
+state are seen by `simp` and unification (a test). -/
+example (p q : Parties) {H H' : (Parties.both p q).Party → Interface C}
+    (π : ∀ i, Converter (H i) (H' i)) :
+    (Parties.both p q).Party = (p.Party ⊕ q.Party) ∧
+      (Parties.both p q).iface H = ((p.iface fun i => H (.inl i)) ⊕ᵢ q.iface fun i => H (.inr i)) ∧
+      ((Parties.both p q).tensor π).State =
+        ((q.tensor fun i => π (.inr i)).State ⊗ (p.tensor fun i => π (.inl i)).State) := by
+  refine ⟨?_, ?_, ?_⟩ <;> with_reducible rfl
+
 /-- **The tensor preserves identities**: every party doing nothing is doing nothing. -/
 theorem Parties.tensor_id : (p : Parties) → (H : p.Party → Interface C) →
     p.tensor (fun i => Converter.id (H i)) ≈ Converter.id (p.iface H)
