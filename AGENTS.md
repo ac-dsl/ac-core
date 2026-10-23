@@ -45,8 +45,14 @@ These rules exist because decisions made in conversation were lost between sessi
 
 ## The stack
 
-`ac-core` ← `ac-lang` ← `ac-helpers`; `ac-classical` and `ac-quantum` depend on `ac-lang` +
-`ac-helpers`; `ac-otp` (the driving example) on `ac-classical`. ac-core fixes the security model and nothing else: the model (§0), systems and
+**What each package holds** (user, 2026-10-23); the test for where anything new goes:
+- **ac-core**: the bare minimum to obtain workable proofs.
+- **ac-lang**: the bare minimum to make the language usable.
+- **ac-helpers**: everything that makes using the language ergonomic.
+- **ac-classical**, **ac-quantum**: what the language's primitives mean in one model.
+
+`ac-core` ← `ac-lang` ← `ac-helpers`; `ac-classical` depends on `ac-lang` (as `ac-quantum` will),
+`ac-otp` (the driving example) on `ac-classical` and `ac-helpers`. ac-core fixes the security model and nothing else: the model (§0), systems and
 `Sys C` (§1–3), coPara (§4), security, availability, distinguisher classes, local protocols and
 adaptive corruption (§5–8). It depends on Mathlib only and contains **no instance of its model**:
 every theorem is over an abstract `C`. Every change to it needs the user's approval (rule 0).
@@ -119,10 +125,22 @@ ac-core 32 s, ac-lang 93 s, ac-helpers 5 s, ac-classical 14 s, ac-otp 26 s.
   with `obs_eq` and `equiv_of_homOn`, against AC_DSL's 90. In ac-otp: the pad is one `HomOn` from the ideal world (`idealF`, `tapF` and one
   simulation gone), and a simulator that draws `c` eagerly at `init`, which no `Resource.Hom`
   proves, is proved with the kernel normaliser "nothing sent, redraw `c`" (`otp_secure_eager`).
-  *Cost:* the `HomOn` takes 22.7k heartbeats against 11.8k for the two simulations it replaces,
-  because `step_I` and `step` each compute every step. For a world whose bad states a flat resource
-  can rule out, that route stays cheaper; `HomOn` is for what it cannot do (the eager simulator,
-  22.6k).
+  *Cost:* the `HomOn` takes 22.7k heartbeats against 11.8k for the two simulations it replaces
+  (`step_I` 8.6k, `step` 13.5k). Computing the composite's step (`ac_unfold`, `det_norm`) is 5.0k
+  and 6.0k of these, paid twice because each field computes it; the rest is closing the goals on
+  the composite's state rather than a hand-made flat one. The flat route is the same principle:
+  `HomOn` is `Hom normal R` plus `Hom normal S`, with the middle resource derived from `R`, where the
+  flat route has the user write a smaller one, computed once. Both stay available (`Resource.Hom`
+  is unchanged); choose per proof. The eager simulator (22.6k) has no direct `Resource.Hom` to the
+  real world, but a flat ideal world with kernel maps to both `idealE` and `realF` probably does
+  (unchecked).
+- [x] **Tasks 2–3's tools moved to ac-helpers** (2026-10-23, by the package roles above).
+  `Resource.HomOn` with `obs_eq`, `equiv_of_hom`, `equiv_of_homOn` and `ac_unfold` are now
+  `ACHelpers/Core/{HomOn,Unfold}.lean`, same names: workable proofs do not need them (a `HomOn` is two
+  `Resource.Hom`s through `normal`; ac-otp did `ac_unfold`'s work by hand). ac-core keeps the
+  `@[reducible]` attributes and the projection equations; `Laws.lean`, `Equiv.lean`, `AC.lean` and
+  `doc/core.lit.md` are as before tasks 2–3. ac-lang cannot use the tools (it is below ac-helpers);
+  if it ever needs one, argue its place in ac-core again. ac-otp's heartbeats are unchanged.
 
 - **Argued on paper, not in Lean** (§8 table): corruptible protocols `ρ : HT ⟶ HU ⊕ A` as coPara
   1-cells with extra outer ports, versus HLM's protocol engines as resources plus wiring.
@@ -189,6 +207,9 @@ A model package (ac-classical, ac-quantum, …) must provide:
 
 Any package proving things over the core should know:
 
+- **Proof tools for the core are in ac-helpers** (`ACHelpers.Core`, importing ac-core only):
+  `ac_unfold` computes a composite's step as morphisms of `C`; `Resource.HomOn` is a simulation up to
+  an invariant.
 - **Prove equations with `sysq`**, not raw `simp`: `Sys` and the quotient's monoidal instances are
   reducible, yet `P ⊕ᵢ S` and `P ⊗ S` do not always unify; `AC/SysQ.lean` has lemmas for the cases
   met so far. Mathlib's `monoidal` treats braids as atoms and does not do the interchange of two

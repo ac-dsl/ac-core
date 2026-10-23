@@ -115,11 +115,6 @@ associator, unitors and braiding of `⊕ᵢ` are relays.
 
 {{full AC.Converter.relay}}
 
-In a concrete proof, a simulation is checked step by step, so a composite's step has to be
-computed. The tactic `ac_unfold` (`AC/Unfold.lean`) does this: it rewrites a step of a stack of
-`attach`es, `comp`s, `par`s, relays, pairs and local protocols into a composite of morphisms of `C`,
-for the model's own normal form to finish.
-
 ---
 
 ## §3 The system category
@@ -155,17 +150,6 @@ below, a distinguisher above, and a side interface `X` beside the hole.
 For resources, a side interface adds nothing, so equality *is* indistinguishability:
 
 {{stmt AC.resource_equiv_iff}}
-
-A simulation commutes from *every* state, reachable or not, so two resources that agree on the
-states a run reaches may have none: a simulator that draws lazily holds states no run of the other
-side matches. A **simulation up to an invariant** commutes only from normal states, those a
-normaliser `I` fixes. Normalising is a morphism of `C`, so the notion is model-generic, and in a
-Kleisli model `I` may draw. It is still the core's one principle: it is two simulations, through
-the resource that normalises before every step.
-
-{{full AC.Resource.HomOn}}
-
-{{stmt AC.Resource.HomOn.obs_eq}}
 
 ### `Sys(C)` is a symmetric monoidal category
 

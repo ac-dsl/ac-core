@@ -75,7 +75,7 @@ theorem run_comp_answer (α : Converter P Q) (β : Converter Q S) (R : Resource 
 /-! ## Projections, as equations
 
 The composites are reducible, so `simp` reduces a projection of one (`(α.comp β).answer k`) to its
-field before a lemma about the projection can match. `ac_unfold` (`AC/Unfold.lean`) keeps
+field before a lemma about the projection can match. ac-helpers' `ac_unfold` keeps
 projections (`proj := false`) and rewrites them with these instead. -/
 
 theorem comp_answer (α : Converter P Q) (β : Converter Q S) (k : S.Port) :

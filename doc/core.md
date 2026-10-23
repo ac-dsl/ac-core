@@ -359,11 +359,6 @@ The **relay** of a relabelling: pass the question at `j` to `m.f j`, and its ans
 ```
 <sub>`AC.Converter.relay` — AC/System/Defs.lean:268</sub>
 
-In a concrete proof, a simulation is checked step by step, so a composite's step has to be
-computed. The tactic `ac_unfold` (`AC/Unfold.lean`) does this: it rewrites a step of a stack of
-`attach`es, `comp`s, `par`s, relays, pairs and local protocols into a composite of morphisms of `C`,
-for the model's own normal form to finish.
-
 ---
 
 ## §3 The system category
@@ -421,7 +416,7 @@ absorbing a converter into the distinguisher is exact.
 theorem dist_reindex (D : Converter Q Interface.verdict) (α : Converter P Q)
     (W W' : Converter Interface.empty P) : dist D (W.comp α) (W'.comp α) = dist (α.comp D) W W' := ⋯
 ```
-<sub>`AC.dist_reindex` — AC/System/Equiv.lean:193</sub>
+<sub>`AC.dist_reindex` — AC/System/Equiv.lean:188</sub>
 
 ### Equality of systems
 
@@ -444,7 +439,7 @@ def Converter.Equiv (α β : Converter P Q) : Prop :=
 ```lean
 theorem Converter.Hom.equiv {α β : Converter P Q} (H : Converter.Hom α β) : α ≈ β := ⋯
 ```
-<sub>`AC.Converter.Hom.equiv` — AC/System/Equiv.lean:111</sub>
+<sub>`AC.Converter.Hom.equiv` — AC/System/Equiv.lean:106</sub>
 
 For resources, a side interface adds nothing, so equality *is* indistinguishability:
 
@@ -456,38 +451,6 @@ theorem resource_equiv_iff {W W' : Converter Interface.empty Q} :
     W ≈ W' ↔ ∀ D : Converter Q Interface.verdict, obs (W.comp D) = obs (W'.comp D) := ⋯
 ```
 <sub>`AC.resource_equiv_iff` — AC/SysQ.lean:196</sub>
-
-A simulation commutes from *every* state, reachable or not, so two resources that agree on the
-states a run reaches may have none: a simulator that draws lazily holds states no run of the other
-side matches. A **simulation up to an invariant** commutes only from normal states, those a
-normaliser `I` fixes. Normalising is a morphism of `C`, so the notion is model-generic, and in a
-Kleisli model `I` may draw. It is still the core's one principle: it is two simulations, through
-the resource that normalises before every step.
-
-A **simulation of `R` by `S` up to the normaliser `I`**.
-
-```lean
-structure Resource.HomOn (R S : Resource P) where
-  /-- The normaliser: a state, made reachable. -/
-  I : R.State ⟶ R.State
-  /-- The map of states. -/
-  h : R.State ⟶ S.State
-  init_I : R.init ≫ I = R.init
-  /-- A step from a normal state lands on a normal state. -/
-  step_I : ∀ i, (P.In i ◁ I) ≫ R.step i ≫ (P.Out i ◁ I) = (P.In i ◁ I) ≫ R.step i
-  init : R.init ≫ h = S.init
-  /-- From a normal state, every step commutes with the map. -/
-  step : ∀ i, (P.In i ◁ I) ≫ R.step i ≫ (P.Out i ◁ h) = (P.In i ◁ (I ≫ h)) ≫ S.step i
-```
-<sub>`AC.Resource.HomOn` — AC/System/Laws.lean:84</sub>
-
-**Simulations up to an invariant are invisible**, to every distinguisher.
-
-```lean
-theorem Resource.HomOn.obs_eq {R S : Resource P} (H : Resource.HomOn R S)
-    (D : Converter P Interface.verdict) : (attach D R).obs = (attach D S).obs := ⋯
-```
-<sub>`AC.Resource.HomOn.obs_eq` — AC/System/Equiv.lean:70</sub>
 
 ### `Sys(C)` is a symmetric monoidal category
 

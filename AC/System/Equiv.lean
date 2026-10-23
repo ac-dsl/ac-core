@@ -67,11 +67,6 @@ theorem Resource.Hom.obs_eq {R S : Resource (Interface.verdict (C := C))} (H : R
 theorem Resource.Iso.obs_eq {R S : Resource (Interface.verdict (C := C))} (h : Resource.Iso R S) :
     R.obs = S.obs := h.toHom.obs_eq
 
-/-- **Simulations up to an invariant are invisible**, to every distinguisher. -/
-theorem Resource.HomOn.obs_eq {R S : Resource P} (H : Resource.HomOn R S)
-    (D : Converter P Interface.verdict) : (attach D R).obs = (attach D S).obs :=
-  (H.normalSelf.under D).obs_eq.symm.trans (H.normalHom.under D).obs_eq
-
 /-- Observing a stack is observing the attached resource. -/
 theorem obs_comp (W : Converter (Interface.empty (C := C)) P) (D : Converter P Interface.verdict) :
     obs (W.comp D) = (attach D W.toRes).obs := by
