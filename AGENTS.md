@@ -158,10 +158,11 @@ ac-core 32 s, ac-lang 93 s, ac-helpers 5 s, ac-classical 14 s, ac-otp 26 s.
 - **`UCAdaptiveConstructs` against a class**: it still fixes both classes. If a computational
   UC-adaptive claim is ever needed, give it an `…Against` form as `AdvConstructs` has (agreed for
   `AdvConstructs` on 2026-10-22; ask again for this one).
-- **§6 is unused so far.** No package states security against a class yet; for adaptive
-  constructions the core now can (`AdvConstructsAgainst`, `AdvConstructs.restrict`). The two ac-lang
-  plans make the cost models' budget classes exactly these classes; until then §6 is exercised only
-  by its own theorems.
+- **§6 is used by ac-lang** (2026-10-23): a claim's `c.strength` is the claim against a cost model's
+  budget classes, `ConstructsAgainst (M.cls b) (M.cls b) …` by `ConstructsAgainst.mono`, or
+  `AdvConstructsAgainst` by `AdvConstructs.restrict` (`ACLang/Target/Cost/Basic.lean`). No step is
+  yet *proved* only against a class, so `seq`/`par`/`frame` with non-trivial closures are still
+  exercised only by their own theorems (ac-lang's `security-is-core.md`, subtask 7).
 - **Candidate promotions from ac-lang**, only with the user's agreement: the generic corruption
   wrapper with its theorem `programmed ≈ default ; κ`, if it becomes *the* HLM encoding everyone
   uses; `pow` (n-fold power, `ACLang/Target/Pow`), whose `ConstructsAgainst.pow` holds only for all
