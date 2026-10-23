@@ -240,6 +240,9 @@ Any package proving things over the core should know:
   ac-classical.
 - **ac-quantum** (physlib) does not exist yet; it will be the first instance without copying, and the
   real test of the "quantum-safe" constraint.
+- **ac-schnorr** (2026-10-24): AC_Schnorr ported; its channel's bits of security show in
+  `#strength`, from ac-core statements against ac-classical's VCVio classes (`../ac-schnorr/AGENTS.md`).
+  It needed nothing from ac-core.
 - **Old repos** (`AC_DSL`, `AC_BB84`, `AC_Schnorr`) are reference material only.
 
 ## Checking work
