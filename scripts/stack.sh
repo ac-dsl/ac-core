@@ -8,7 +8,7 @@
 #   scripts/stack.sh            # ac-core, ac-lang, ac-helpers, ac-classical, then the examples
 #   scripts/stack.sh ac-otp     # only the named packages, still in dependency order
 cd "$(dirname "$0")/../.." || exit 1
-order="ac-core ac-lang ac-helpers ac-classical ac-otp"
+order="ac-core ac-lang ac-helpers ac-classical ac-otp ac-schnorr"
 [ $# -gt 0 ] && order=$(for p in $order; do for a in "$@"; do [ "$p" = "$a" ] && echo "$p"; done; done)
 for p in $order; do
   [ -x "$p/build.sh" ] || { echo "stack: $p not checked out, skipped"; continue; }
