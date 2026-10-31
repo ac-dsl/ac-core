@@ -192,13 +192,20 @@ Any package proving things over the core should know:
   --module`. Directives `{{decl}}`, `{{stmt}}`, `{{full}}`, `{{example PATH#REGION}}` (with
   `-- #region` / `-- #endregion`). Keep it backward compatible; ac-core's defaults must regenerate
   `doc/core.md` byte for byte.
-- **The Mathlib pin is the stack's.** Dependents set `packagesDir = "../ac-core/.lake/packages"`, so
-  bumping Mathlib here bumps every package; build them all after a bump.
+- **The Mathlib pin is the stack's.** In the development wiring dependents set
+  `packagesDir = "../ac-core/.lake/packages"`, so bumping Mathlib here bumps every package; build them
+  all after a bump. A release pins it by tag (`rev = "v4.34.0"`) and by the manifest's commit.
 
 ## Pending elsewhere
 
-- **Packaging**: nothing is published. Dependents use `path = "../ac-core"` and the shared
-  `packagesDir`; both become git requires once ac-core is published.
+- **Packaging** (2026-10-31): v0.1.0 is prepared, not published. `main` of each repository keeps the
+  development wiring (sibling `path` requires, the shared `packagesDir`); a release is a branch
+  `release/v0.1.0` with git requires on the tag, a regenerated manifest and a CI workflow, made by
+  `scripts/release.sh dry` (bare `file://` repos: the whole procedure offline, run and checked on
+  2026-10-31, including `lake test` in a standalone ac-classical clone) or `scripts/release.sh publish
+  https://github.com/OWNER` (pushes each package before the next is resolved). Waiting on the owner of
+  the GitHub repositories; the CI workflows are unverified until the first push. After publishing,
+  decide whether `main` takes the published wiring.
 - **ac-otp** (`../ac-otp/AGENTS.md`): the one-time pad, done, on ac-core directly and in ac-lang;
   next, a computational pad (a PRG stream cipher).
 - **ac-quantum** (physlib) does not exist yet; it will be the first instance without copying, and the
