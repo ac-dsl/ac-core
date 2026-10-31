@@ -1,6 +1,8 @@
 # ac-core
 
-The categorical core of the AC DSL. It fixes the security model, and nothing else. It depends on
+The categorical core of the AC DSL. It fixes the security model, and nothing else.
+
+**Status: v0.1.0, experimental.** All results use only the standard axioms; no `sorry`. It depends on
 Mathlib only (v4.34.0). Language, helpers and the classical (VCVio) and quantum (physlib)
 instances are separate packages built on it.
 
@@ -35,7 +37,7 @@ All results use only the standard axioms (`propext`, `Classical.choice`, `Quot.s
 - Quantum adaptive corruption: which simulator leaks and corruption behaviours are meaningful for
   quantum data is open (HLM is classical). The core keeps both as data.
 - Asymptotic security (families indexed by a security parameter, negligible errors).
-- Instances: classical (VCVio) and quantum (physlib), with their notions of efficiency.
+- Instances: the classical one is [`ac-classical`](../ac-classical); the quantum one (physlib) does not exist yet. Notions of efficiency live in the model packages.
 
 ## Building
 
@@ -46,3 +48,17 @@ python3 scripts/literate.py --check   # fail if doc/core.md is stale
 ```
 
 A clean build of the package (Mathlib already built) takes about 20 s.
+
+## Where it sits
+
+```
+ac-core  ←  ac-lang  ←  ac-helpers
+                ↖           ↑
+                 ac-classical   (and ac-quantum, planned)
+```
+`ac-core` fixes the security model; `ac-lang` is the language; `ac-helpers` is the proof library;
+a model package (`ac-classical`) gives the language its meaning in one model. Each is its own repository.
+
+## Licence
+
+Apache-2.0, see [`LICENSE`](LICENSE).
