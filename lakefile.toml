@@ -1,4 +1,5 @@
 name = "ACCore"
+version = "0.1.0"
 defaultTargets = ["AC"]
 
 # The categorical core of AC: the model, systems as a setoid-enriched symmetric monoidal category,
