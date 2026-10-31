@@ -52,10 +52,11 @@ These rules exist because decisions made in conversation were lost between sessi
 - **ac-classical**, **ac-quantum**: what the language's primitives mean in one model.
 
 `ac-core` ← `ac-lang` ← `ac-helpers`; `ac-classical` depends on `ac-lang` (as `ac-quantum` will),
-`ac-otp` (the driving example) on `ac-classical` and `ac-helpers`. ac-core fixes the security model and nothing else: the model (§0), systems and
-`Sys C` (§1–3), coPara (§4), security, availability, distinguisher classes, local protocols and
-adaptive corruption (§5–8). It depends on Mathlib only and contains **no instance of its model**:
-every theorem is over an abstract `C`. Every change to it needs the user's approval (rule 0).
+the examples (`ac-otp`, `ac-schnorr`) on `ac-classical` and `ac-helpers`. ac-core fixes the security
+model and nothing else: the model (§0), systems and `Sys C` (§1–3), coPara (§4), security,
+availability, distinguisher classes, local protocols and adaptive corruption (§5–8). It depends on
+Mathlib only and contains **no instance of its model**: every theorem is over an abstract `C`. Every
+change to it needs the user's approval (rule 0).
 
 ## Constraints (do not relitigate)
 
@@ -89,8 +90,8 @@ every theorem is over an abstract `C`. Every change to it needs the user's appro
   their theory. Statements on raw converters; equations proved in `SysQ` with `sysq`. Shared data as
   section `variable`s, not bundled structures.
 - **Quotient vs setoid** is chosen on simplicity and proof cost alone; the user has no bias.
-- **Downstream proof time beats LOC here** (rule 0). E.g. `parR` stays primitive rather than swap ≫ `parL` ≫
-  swap, which would put relay states into every concrete converter.
+- **Downstream proof time beats LOC here** (rule 0). E.g. `parR` stays primitive rather than
+  swap ≫ `parL` ≫ swap, which would put relay states into every concrete converter.
 - **Literate doc.** `doc/core.md` splices definitions and statements verbatim and is the basis of a
   paper; it must never be stale. New public story-level declarations get a place in it.
 - **Hygiene.** No `sorry`; headline results use only `propext`, `Classical.choice`, `Quot.sound`.
@@ -98,49 +99,6 @@ every theorem is over an abstract `C`. Every change to it needs the user's appro
   it there rather than scraping mirrors.
 
 ## Pending in ac-core
-
-Three tasks from ac-otp (findings C2–C4), agreed with the user and landed on 2026-10-22. None
-changes what a definition means or a theorem states. Baseline before them (clean `stack.sh`):
-ac-core 32 s, ac-lang 93 s, ac-helpers 5 s, ac-classical 14 s, ac-otp 26 s.
-
-- [x] **1. `pair`, `absorbR/L`, `Parties.Party/iface/tensor` are `@[reducible]`** (`b3fc97c`). The
-  recursion reduces as it should (tests by `with_reducible rfl` in `Compose.lean`, `Protocol.lean`);
-  ac-otp defines `otp` with `Parties.tensor`. One cost: `simp` now sees `(W.pair W').q` as a `comp`,
-  so lemmas on `pair` (`q_pair`) lose to `q_comp`; rewrite with them first (`pair_absorbR/L`).
-  Timing: ac-core 37 s against 37 s (alternating A/B); ac-lang, each module elaborated
-  sequentially, 223.9 s against 226.1 s. Whole clean builds vary by ±15% with load: compare A/B.
-- [x] **2. Computing a composite's step** (`59e50aa`). Projections as `rfl` equations next to their
-  definitions (`comp_answer`, `toRes_step`, `toConv_answer`, `relay_answer`, `restrictL/R_step`,
-  `Relabel.mid_f_*`), and `AC/Unfold.lean`: `equiv_of_hom` and `ac_unfold`, which also unfolds
-  `pair`/`absorb`/`tensor` and evaluates through `eval_subst`, so `(W.comp α).toRes` computes with
-  no rewriting into `attach` form. *Declined:* port equations for the other relabellings: no example
-  uses them, and in the default set they cost the pad's simulations 7%. The larger set costs ac-otp
-  3–5% heartbeats (`realBlocked_idealBlocked` 25.3k → 26.2k), the price of dropping its hand-written
-  `rw`s. Stack: 32/91/4/12/24 s.
-- [x] **3. Simulations up to an invariant** (stack: 31/91/4/11/23 s). `Resource.HomOn` (`Laws.lean`),
-  `HomOn.obs_eq` (`Equiv.lean`), `equiv_of_homOn` (`Unfold.lean`); doc §3 next to
-  `Converter.Hom.equiv`. *Changed from AC_DSL:* no `idem` field and no `run_normal` induction. The
-  proof is two ordinary simulations through the resource that normalises before each step,
-  `normalSelf` (`h := I`) and `normalHom` (`h := I ≫ h`), so idempotence is never used; 60 lines
-  with `obs_eq` and `equiv_of_homOn`, against AC_DSL's 90. In ac-otp: the pad is one `HomOn` from the ideal world (`idealF`, `tapF` and one
-  simulation gone), and a simulator that draws `c` eagerly at `init`, which no `Resource.Hom`
-  proves, is proved with the kernel normaliser "nothing sent, redraw `c`" (`otp_secure_eager`).
-  *Cost:* the `HomOn` takes 22.7k heartbeats against 11.8k for the two simulations it replaces
-  (`step_I` 8.6k, `step` 13.5k). Computing the composite's step (`ac_unfold`, `det_norm`) is 5.0k
-  and 6.0k of these, paid twice because each field computes it; the rest is closing the goals on
-  the composite's state rather than a hand-made flat one. The flat route is the same principle:
-  `HomOn` is `Hom normal R` plus `Hom normal S`, with the middle resource derived from `R`, where the
-  flat route has the user write a smaller one, computed once. Both stay available (`Resource.Hom`
-  is unchanged); choose per proof. The eager simulator (22.6k) has no direct `Resource.Hom` to the
-  real world, but a flat ideal world with kernel maps to both `idealE` and `realF` probably does
-  (unchecked).
-- [x] **Tasks 2–3's tools moved to ac-helpers** (2026-10-23, by the package roles above).
-  `Resource.HomOn` with `obs_eq`, `equiv_of_hom`, `equiv_of_homOn` and `ac_unfold` are now
-  `ACHelpers/Core/{HomOn,Unfold}.lean`, same names: workable proofs do not need them (a `HomOn` is two
-  `Resource.Hom`s through `normal`; ac-otp did `ac_unfold`'s work by hand). ac-core keeps the
-  `@[reducible]` attributes and the projection equations; `Laws.lean`, `Equiv.lean`, `AC.lean` and
-  `doc/core.lit.md` are as before tasks 2–3. ac-lang cannot use the tools (it is below ac-helpers);
-  if it ever needs one, argue its place in ac-core again. ac-otp's heartbeats are unchanged.
 
 - **Argued on paper, not in Lean** (§8 table): corruptible protocols `ρ : HT ⟶ HU ⊕ A` as coPara
   1-cells with extra outer ports, versus HLM's protocol engines as resources plus wiring.
@@ -156,34 +114,35 @@ ac-core 32 s, ac-lang 93 s, ac-helpers 5 s, ac-classical 14 s, ac-otp 26 s.
 - **Asymptotics** (security parameter, negligible errors): a layer above the core, as families of
   the statements here indexed by `n`. Not started; no package owns it yet.
 - **`UCAdaptiveConstructs` against a class**: it still fixes both classes. If a computational
-  UC-adaptive claim is ever needed, give it an `…Against` form as `AdvConstructs` has (agreed for
-  `AdvConstructs` on 2026-10-22; ask again for this one).
-- **§6 is used by ac-lang** (2026-10-23): a claim's `c.strength` is the claim against a cost model's
-  budget classes, `ConstructsAgainst (M.cls b) (M.cls b) …` by `ConstructsAgainst.mono`, or
-  `AdvConstructsAgainst` by `AdvConstructs.restrict` (`ACLang/Target/Cost/Basic.lean`). No step is
-  yet *proved* only against a class, so `seq`/`par`/`frame` with non-trivial closures are still
+  UC-adaptive claim is ever needed, give it an `…Against` form as `AdvConstructs` has (ask first).
+- **§6 is used by ac-lang** (2026-10-23): `c.strength` is the claim against a cost model's budget
+  classes, by `ConstructsAgainst.mono` or `AdvConstructs.restrict` (`ACLang/Target/Cost/Basic.lean`).
+  No step is yet *proved* only against a class, so `seq`/`par`/`frame` with non-trivial closures are
   exercised only by their own theorems (ac-lang's `security-is-core.md`, subtask 7).
+- **Blockers up to `≈`** (ac-otp C5): `seq` needs the blockers to agree syntactically at the joint,
+  and `of_equiv` moves only `π` and `σ`. Candidate, once a second example needs it: ac-lang's
+  `ConstructsAgainst.retarget` (with `congr_block`), or an `of_equiv` for `βR`, `βF`.
 - **Candidate promotions from ac-lang**, only with the user's agreement: the generic corruption
   wrapper with its theorem `programmed ≈ default ; κ`, if it becomes *the* HLM encoding everyone
   uses; `pow` (n-fold power, `ACLang/Target/Pow`), whose `ConstructsAgainst.pow` holds only for all
   distinguishers.
-- **From ac-otp** (2026-10-22; details and numbers in `../ac-otp/AGENTS.md`, findings C1–C7). The
-  pad is proved on the core as it is: Kleisli state maps (`Resource.Hom` in `KlPMF`) are stochastic
-  simulations, and the coupling is one. Tasks 1–3 above came from it; the rest:
-  - *Blockers up to `≈`* (C5). `seq` needs the blockers to agree syntactically at the joint, and
-    `of_equiv` moves only `π` and `σ`; ac-otp restated the pad to fit `frame`'s `βKEY ‖ βAUT`.
-    Candidate promotion: ac-lang's `ConstructsAgainst.retarget` (with `congr_block`), or an
-    `of_equiv` for `βR`, `βF`.
-  - *For the record* (C6): availability via `Secure.available_of_equiv` cost a tenth of a direct
-    proof (2.7k vs 24.8k heartbeats); `seq`, `par`, `frame`, `mono` with their `by simp` closures
-    cost under 500 each.
-  - *Not proposed* (rule 0: neither security nor speed): C7's frictions, `AC.dist` clashing with
-    Mathlib's `dist` under `open AC` and no dot notation for `Converter.Equiv.symm`/`trans` on
-    `h : α ≈ β`. C5 stays a candidate until a second example needs it.
 - **The paper** itself: `doc/core.md` is its skeleton; nothing written beyond it.
-- **Considered and declined** in the diet (do not redo without a new reason): `parR` via the swap
-  (above); bundling a construction's data into a `structure` (section variables read as well, and
-  error expressions got longer).
+
+**Landed from ac-otp** (C2–C4, 2026-10-22/23; numbers in the commits): `pair`, `absorbR/L` and
+`Parties.Party/iface/tensor` are `@[reducible]`, and a composite's projections are `rfl` equations
+next to their definitions. The tools built on them (`ac_unfold`, `equiv_of_hom`, `Resource.HomOn`)
+went to ac-helpers by the package roles. No definition's meaning changed, and the stack is no slower.
+
+**Considered and declined** (do not redo without a new reason):
+- `parR` via the swap (§ Constraints).
+- Bundling a construction's data into a `structure`: section variables read as well, and error
+  expressions got longer.
+- Port equations for the relabellings other than `Relabel.mid`: no example uses them, and in
+  `ac_unfold`'s set they cost ac-otp's simulations 7%.
+- AC_DSL's `idem` field on `HomOn`: never needed, since a `HomOn` is two `Resource.Hom`s through
+  the resource that normalises before each step.
+- ac-otp's C7 frictions (`AC.dist` against Mathlib's `dist` under `open AC`, no dot notation for
+  `≈`'s `symm`/`trans`): neither security nor speed (rule 0).
 
 ## Requirements on dependent packages
 
@@ -210,7 +169,12 @@ Any package proving things over the core should know:
 
 - **Proof tools for the core are in ac-helpers** (`ACHelpers.Core`, importing ac-core only):
   `ac_unfold` computes a composite's step as morphisms of `C`; `Resource.HomOn` is a simulation up to
-  an invariant.
+  an invariant. A `HomOn` computes each step twice; where a flat world is easy to write, two
+  `Resource.Hom`s through it are cheaper (ac-otp: 11.8k heartbeats against 22.7k).
+- **`pair` is reducible**, so `simp` sees `(W.pair W').q` as a `comp` and `q_comp` beats `q_pair`:
+  rewrite with lemmas on `pair` first (`pair_absorbR/L`).
+- **Availability from security is cheap**: `Secure.available_of_equiv` cost ac-otp 2.7k heartbeats
+  against 24.8k for a direct proof; `seq`, `par`, `frame`, `mono` with `by simp` closures < 0.5k.
 - **Prove equations with `sysq`**, not raw `simp`: `Sys` and the quotient's monoidal instances are
   reducible, yet `P ⊕ᵢ S` and `P ⊗ S` do not always unify; `AC/SysQ.lean` has lemmas for the cases
   met so far. Mathlib's `monoidal` treats braids as atoms and does not do the interchange of two
@@ -235,9 +199,8 @@ Any package proving things over the core should know:
 
 - **Packaging**: nothing is published. Dependents use `path = "../ac-core"` and the shared
   `packagesDir`; both become git requires once ac-core is published.
-- **ac-otp**: the one-time pad on ac-core directly (`../ac-otp/AGENTS.md`): phases 1–4 proved
-  (2026-10-22), findings in "Pending in ac-core" above; phase 5 (the ac-lang claim) is blocked on
-  ac-classical.
+- **ac-otp** (`../ac-otp/AGENTS.md`): the one-time pad, done, on ac-core directly and in ac-lang;
+  next, a computational pad (a PRG stream cipher).
 - **ac-quantum** (physlib) does not exist yet; it will be the first instance without copying, and the
   real test of the "quantum-safe" constraint.
 - **ac-schnorr** (2026-10-24): AC_Schnorr ported; its channel's bits of security show in
@@ -250,4 +213,6 @@ Any package proving things over the core should know:
 `./build.sh` (≈20 s clean, Mathlib built; exits non-zero on failure) and
 `python3 scripts/literate.py --check`; regenerate with `python3 scripts/literate.py`. `#print axioms`
 on headline theorems should show the standard three. Since everything builds on the core, finish
-with `scripts/stack.sh`.
+with `scripts/stack.sh`. Whole clean builds vary by ±15% with load, so a timing claim compares A/B
+(alternating builds of both versions, or each module elaborated in turn).
+Build only through `build.sh` (diagnostics only, at most 80 lines): never raw `lake build`, whose full log floods the context. A one-file check (`lake env lean F.lean`) goes through `2>&1 | head -40`.
