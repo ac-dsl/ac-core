@@ -91,9 +91,9 @@ theorem Converter.q_surjective (f : P.q ⟶ Q.q) : ∃ α : Converter P Q, α.q 
 @[simp high] theorem Converter.q_parR_id : (Converter.parR P (Converter.id S)).q = 𝟙 (P ⊕ᵢ S).q :=
   SetoidSMC.Q.sound (parRIdHom P S).equiv
 
-@[simp] theorem q_id_whiskerRight : 𝟙 P.q ▷ S.q = 𝟙 (P ⊕ᵢ S).q := id_whiskerRight _ _
+theorem q_id_whiskerRight : 𝟙 P.q ▷ S.q = 𝟙 (P ⊕ᵢ S).q := id_whiskerRight _ _
 
-@[simp] theorem q_whiskerLeft_id : P.q ◁ 𝟙 S.q = 𝟙 (P ⊕ᵢ S).q := MonoidalCategory.whiskerLeft_id _ _
+theorem q_whiskerLeft_id : P.q ◁ 𝟙 S.q = 𝟙 (P ⊕ᵢ S).q := MonoidalCategory.whiskerLeft_id _ _
 
 @[simp] theorem Converter.q_parL (α : Converter P Q) : (α.parL S).q = α.q ▷ S.q := rfl
 

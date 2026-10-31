@@ -47,6 +47,7 @@ variable {S : MorphismProperty (SysQ C)} [Admissible S]
 
 variable {HR ER HF EF Z : Interface C}
 
+omit [Admissible S] in
 /-- **Security is an ε-2-cell** (Def 5.1, categorically): `σ` is an ε-2-cell of `coPara_S(SysQ C)`
 from the ideal world `F̄` to the real world `R̄` acted on by `π`. -/
 theorem secure_iff_approxCell {R : Converter Interface.empty (HR ⊕ᵢ ER)} {π : Converter HR HF}

@@ -33,6 +33,7 @@ variable {P Q S U : Interface C}
 /-- A **simulation** of `R` by `S` (Def 2.5): a map of states that commutes with preparation and
 with every step. -/
 structure Resource.Hom (R S : Resource P) where
+  /-- The map of states. -/
   h : R.State ⟶ S.State
   init : R.init ≫ h = S.init
   step : ∀ i, R.step i ≫ (P.Out i ◁ h) = (P.In i ◁ h) ≫ S.step i
@@ -73,6 +74,7 @@ def Resource.Hom.comp {R S T : Resource P} (H₁ : Resource.Hom R S) (H₂ : Res
 
 /-- A **state correspondence** between two resources: an invertible simulation. -/
 structure Resource.Iso (R S : Resource P) where
+  /-- The isomorphism of states. -/
   e : R.State ≅ S.State
   init : R.init ≫ e.hom = S.init
   step : ∀ i, R.step i ≫ (P.Out i ◁ e.hom) = (P.In i ◁ e.hom) ≫ S.step i
@@ -83,11 +85,13 @@ def Resource.Iso.toHom {R S : Resource P} (h : Resource.Iso R S) : Resource.Hom 
   init := h.init
   step := h.step
 
+/-- A resource corresponds to itself. -/
 def Resource.Iso.refl (R : Resource P) : Resource.Iso R R where
   e := _root_.CategoryTheory.Iso.refl _
   init := by simp
   step i := by simp
 
+/-- A state correspondence, reversed. -/
 def Resource.Iso.symm {R S : Resource P} (h : Resource.Iso R S) : Resource.Iso S R where
   e := h.e.symm
   init := by rw [← h.init]; simp
@@ -95,6 +99,7 @@ def Resource.Iso.symm {R S : Resource P} (h : Resource.Iso R S) : Resource.Iso S
     rw [← cancel_epi (P.In i ◁ h.e.hom), ← reassoc_of% (h.step i)]
     simp [← MonoidalCategory.whiskerLeft_comp_assoc, ← MonoidalCategory.whiskerLeft_comp]
 
+/-- State correspondences compose. -/
 def Resource.Iso.trans {R S T : Resource P} (h₁ : Resource.Iso R S) (h₂ : Resource.Iso S T) :
     Resource.Iso R T where
   e := h₁.e ≪≫ h₂.e

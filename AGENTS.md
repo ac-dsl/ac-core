@@ -95,6 +95,14 @@ change to it needs the user's approval (rule 0).
 - **Literate doc.** `doc/core.md` splices definitions and statements verbatim and is the basis of a
   paper; it must never be stale. New public story-level declarations get a place in it.
 - **Hygiene.** No `sorry`; headline results use only `propext`, `Classical.choice`, `Quot.sound`.
+  `lake lint` (Batteries' linters, `LINT=1 scripts/stack.sh`) passes. 2026-10-31, approved by the user,
+  rule 0 answered: no definition's meaning changed and nothing got faster or slower (stack times
+  unchanged); 28 docstrings; `whiskerRight_conj`, `whiskerLeft_conj` renamed `whiskerRightConj`,
+  `whiskerLeftConj` and the `nat_tac` syntax named; two `simp` attributes that could never fire dropped
+  (`q_id_whiskerRight`, `q_whiskerLeft_id`); eight theorems no longer take an instance they never used
+  (`omit`: `CoPara.id_M`, `id_f`, `comp_M`, `comp_f`, `secure_iff_approxCell` without `Admissible S`;
+  `Prog.within_precomp`, `Converter.transparent_relay`, `Parties.tensor_both` without `Model C`), which
+  only makes them more general.
   `papers/` holds reference PDFs and is never committed; if a paper is missing, ask the user to drop
   it there rather than scraping mirrors.
 
@@ -126,6 +134,9 @@ change to it needs the user's approval (rule 0).
   wrapper with its theorem `programmed ≈ default ; κ`, if it becomes *the* HLM encoding everyone
   uses; `pow` (n-fold power, `ACLang/Target/Pow`), whose `ConstructsAgainst.pow` holds only for all
   distinguishers.
+- **Four unreferenced lemmas** (found 2026-10-31 by scanning the library, the tests, both examples and the
+  manuals): `Converter.equiv_def`, `Register.case_iso_left`, `dist_congrD`, `dist_nonneg`. Not lint, so
+  not part of the approval above; delete them if the user agrees.
 - **The paper** itself: `doc/core.md` is its skeleton; nothing written beyond it.
 
 **Landed from ac-otp** (C2–C4, 2026-10-22/23; numbers in the commits): `pair`, `absorbR/L` and

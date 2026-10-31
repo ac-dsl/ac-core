@@ -120,9 +120,13 @@ instance homCategory (X Y : CoPara S) : Category (X ⟶ Y) where
 
 @[ext] theorem hom_ext {F G : X ⟶ Y} {c d : F ⟶ G} (h : c.r = d.r) : c = d := Cell.ext h
 
+omit [Admissible S] in
 @[simp] theorem id_M (X : CoPara S) : Hom.M (𝟙 X) = 𝟙_ 𝒞 := rfl
+omit [Admissible S] in
 @[simp] theorem id_f (X : CoPara S) : Hom.f (𝟙 X) = (ρ_ X.as).inv := rfl
+omit [Admissible S] in
 @[simp] theorem comp_M (F : X ⟶ Y) (G : Y ⟶ Z) : (F ≫ G).M = G.M ⊗ F.M := rfl
+omit [Admissible S] in
 @[simp] theorem comp_f (F : X ⟶ Y) (G : Y ⟶ Z) :
     (F ≫ G).f = F.f ≫ G.f ▷ F.M ≫ (α_ Z.as G.M F.M).hom := rfl
 

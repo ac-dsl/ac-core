@@ -23,7 +23,9 @@ structure SetoidCat (Obj : Type w) where
   Hom : Obj → Obj → Type w'
   /-- When two morphisms are equal. -/
   setoid : ∀ X Y, Setoid (Hom X Y)
+  /-- The identity morphism. -/
   id : ∀ X, Hom X X
+  /-- Composition, in diagrammatic order. -/
   comp : ∀ {X Y Z}, Hom X Y → Hom Y Z → Hom X Z
   comp_congr : ∀ {X Y Z} {f f' : Hom X Y} {g g' : Hom Y Z},
     (setoid X Y).r f f' → (setoid Y Z).r g g' → (setoid X Z).r (comp f g) (comp f' g')
@@ -41,7 +43,9 @@ def Eqv {X Y : Obj} (f g : 𝒞.Hom X Y) : Prop := (𝒞.setoid X Y).r f g
 
 /-- An **isomorphism**: inverse morphisms, up to `≈`. -/
 structure Iso (X Y : Obj) where
+  /-- The morphism there. -/
   hom : 𝒞.Hom X Y
+  /-- The morphism back. -/
   inv : 𝒞.Hom Y X
   hom_inv_id : 𝒞.Eqv (𝒞.comp hom inv) (𝒞.id X)
   inv_hom_id : 𝒞.Eqv (𝒞.comp inv hom) (𝒞.id Y)
@@ -76,7 +80,9 @@ end SetoidCat
 
 /-- A **symmetric monoidal category enriched in setoids**, in whiskered form. -/
 structure SetoidSMC (Obj : Type w) extends SetoidCat.{w, w'} Obj where
+  /-- The tensor product of objects. -/
   tensorObj : Obj → Obj → Obj
+  /-- The unit object. -/
   tensorUnit : Obj
   /-- `X ◁ g`. -/
   whiskerLeft : ∀ (X : Obj) {Y Z : Obj}, Hom Y Z → Hom (tensorObj X Y) (tensorObj X Z)
@@ -96,9 +102,12 @@ structure SetoidSMC (Obj : Type w) extends SetoidCat.{w, w'} Obj where
   whisker_exchange : ∀ {X X' Y Y' : Obj} (f : Hom X X') (g : Hom Y Y'),
     toSetoidCat.Eqv (comp (whiskerLeft X g) (whiskerRight f Y'))
       (comp (whiskerRight f Y) (whiskerLeft X' g))
+  /-- The associator. -/
   associator : ∀ X Y Z : Obj,
     toSetoidCat.Iso (tensorObj (tensorObj X Y) Z) (tensorObj X (tensorObj Y Z))
+  /-- The left unitor. -/
   leftUnitor : ∀ X : Obj, toSetoidCat.Iso (tensorObj tensorUnit X) X
+  /-- The right unitor. -/
   rightUnitor : ∀ X : Obj, toSetoidCat.Iso (tensorObj X tensorUnit) X
   associator_naturality_left : ∀ {X X' : Obj} (f : Hom X X') (Y Z : Obj),
     toSetoidCat.Eqv (comp (whiskerRight (whiskerRight f Y) Z) (associator X' Y Z).hom)
@@ -123,6 +132,7 @@ structure SetoidSMC (Obj : Type w) extends SetoidCat.{w, w'} Obj where
   triangle : ∀ X Y : Obj,
     toSetoidCat.Eqv (comp (associator X tensorUnit Y).hom (whiskerLeft X (leftUnitor Y).hom))
       (whiskerRight (rightUnitor X).hom Y)
+  /-- The braiding. -/
   braiding : ∀ X Y : Obj, toSetoidCat.Iso (tensorObj X Y) (tensorObj Y X)
   braiding_naturality_left : ∀ {X X' : Obj} (f : Hom X X') (Y : Obj),
     toSetoidCat.Eqv (comp (whiskerRight f Y) (braiding X' Y).hom)

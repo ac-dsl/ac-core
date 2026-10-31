@@ -86,7 +86,7 @@ theorem equiv_of_conj {A B : Interface C} {γ γ' : Converter A B} {α α' : Con
 /-! ## Congruence of whiskering -/
 
 /-- `f ▷ X`, whiskered by `Y`, is `f ▷ (X ⊕ Y)` conjugated by the associator. -/
-def whiskerRight_conj (f : Converter P Q) (X Y : Interface C) (R : Resource ((P ⊕ᵢ X) ⊕ᵢ Y)) :
+def whiskerRightConj (f : Converter P Q) (X Y : Interface C) (R : Resource ((P ⊕ᵢ X) ⊕ᵢ Y)) :
     Resource.Iso (attach ((f.parL X).parL Y) R)
       ((attach (f.parL (X ⊕ᵢ Y)) (R.restrict (Relabel.assoc P X Y))).restrict
         (Relabel.assocInv Q X Y)) where
@@ -103,7 +103,7 @@ def whiskerRight_conj (f : Converter P Q) (X Y : Interface C) (R : Resource ((P 
 theorem Converter.Equiv.parL {f f' : Converter P Q} (h : f ≈ f') (X : Interface C) :
     f.parL X ≈ f'.parL X :=
   equiv_of_conj h (fun Y => X ⊕ᵢ Y) (fun Y => Relabel.assoc P X Y) (fun Y => Relabel.assocInv Q X Y)
-    (whiskerRight_conj f X) (whiskerRight_conj f' X)
+    (whiskerRightConj f X) (whiskerRightConj f' X)
 
 /-- Moving a left neighbour into the side interface. -/
 @[reducible] def Relabel.shiftIn (X P Y : Interface C) : Relabel ((X ⊕ᵢ P) ⊕ᵢ Y) (P ⊕ᵢ (X ⊕ᵢ Y)) where
@@ -136,7 +136,7 @@ theorem Converter.Equiv.parL {f f' : Converter P Q} (h : f ≈ f') (X : Interfac
     | .inr _ => rfl
 
 /-- `X ◁ g`, whiskered by `Y`, is `g ▷ (X ⊕ Y)` conjugated by moving `X` across. -/
-def whiskerLeft_conj (X : Interface C) (g : Converter P Q) (Y : Interface C)
+def whiskerLeftConj (X : Interface C) (g : Converter P Q) (Y : Interface C)
     (R : Resource ((X ⊕ᵢ P) ⊕ᵢ Y)) :
     Resource.Iso (attach ((Converter.parR X g).parL Y) R)
       ((attach (g.parL (X ⊕ᵢ Y)) (R.restrict (Relabel.shiftIn X P Y))).restrict
@@ -153,7 +153,7 @@ def whiskerLeft_conj (X : Interface C) (g : Converter P Q) (Y : Interface C)
 theorem Converter.Equiv.parR (X : Interface C) {g g' : Converter P Q} (h : g ≈ g') :
     Converter.parR X g ≈ Converter.parR X g' :=
   equiv_of_conj h (fun Y => X ⊕ᵢ Y) (fun Y => Relabel.shiftIn X P Y) (fun Y => Relabel.shiftOut Q X Y)
-    (whiskerLeft_conj X g) (whiskerLeft_conj X g')
+    (whiskerLeftConj X g) (whiskerLeftConj X g')
 
 end closed
 
@@ -167,12 +167,14 @@ omit [BraidedCategory C] in
 theorem run_relabelIn (m : Relabel P Q) (δ : Converter Q S) (R : Resource P) (k : S.Port) :
     run R ((δ.relabelIn m).answer k) = run (R.restrict m) (δ.answer k) := run_rename _ _ _
 
+/-- The relay of the identity relabelling is the identity converter. -/
 def relayIdHom (P : Interface C) :
     Converter.Hom (Converter.relay (Relabel.id P)) (Converter.id P) where
   h := 𝟙 _
   init := by simp
   answer R k := by simp [run]
 
+/-- A relay beside `X` is the relay of the relabelling beside the identity on `X`. -/
 def relayParLHom (m : Relabel P Q) (X : Interface C) :
     Converter.Hom ((Converter.relay m).parL X) (Converter.relay (m.sum (Relabel.id X))) where
   h := 𝟙 _
@@ -184,6 +186,7 @@ def relayParLHom (m : Relabel P Q) (X : Interface C) :
       monoidal
     · simp [run_pass, run, braiding_tensorUnit_right, braiding_inv_tensorUnit_right]
 
+/-- `X` beside a relay is the relay of the identity on `X` beside the relabelling. -/
 def relayParRHom (X : Interface C) (m : Relabel P Q) :
     Converter.Hom (Converter.parR X (Converter.relay m)) (Converter.relay ((Relabel.id X).sum m)) where
   h := 𝟙 _
@@ -198,9 +201,10 @@ def relayParRHom (X : Interface C) (m : Relabel P Q) :
 /-! ### The naturality squares, as correspondences between renamings -/
 
 /-- Compare two renamings of a whiskered converter, port by port. -/
-macro "nat_tac" : tactic => `(tactic| (simp [run_comp, run_precomp, run_relabelIn, -run_embedL, -run_embedR,
+macro (name := natTac) "nat_tac" : tactic => `(tactic| (simp [run_comp, run_precomp, run_relabelIn, -run_embedL, -run_embedR,
   run_embedL', run_embedR', run_restrict_restrict, run_pass]))
 
+/-- Naturality of the associator in its first component. -/
 def natAssocLeft {X X' : Interface C} (f : Converter X X') (Y Z : Interface C) :
     Converter.Hom (((f.parL Y).parL Z).relabelOut (Relabel.assoc X' Y Z))
       ((f.parL (Y ⊕ᵢ Z)).relabelIn (Relabel.assoc X Y Z)) where
@@ -209,6 +213,7 @@ def natAssocLeft {X X' : Interface C} (f : Converter X X') (Y Z : Interface C) :
   answer R k := by
     rcases k with x | (y | z) <;> nat_tac
 
+/-- Naturality of the associator in its middle component. -/
 def natAssocMiddle (X : Interface C) {Y Y' : Interface C} (f : Converter Y Y') (Z : Interface C) :
     Converter.Hom (((Converter.parR X f).parL Z).relabelOut (Relabel.assoc X Y' Z))
       ((Converter.parR X (f.parL Z)).relabelIn (Relabel.assoc X Y Z)) where
@@ -217,6 +222,7 @@ def natAssocMiddle (X : Interface C) {Y Y' : Interface C} (f : Converter Y Y') (
   answer R k := by
     rcases k with x | (y | z) <;> nat_tac
 
+/-- Naturality of the associator in its last component. -/
 def natAssocRight (X Y : Interface C) {Z Z' : Interface C} (f : Converter Z Z') :
     Converter.Hom ((Converter.parR (X ⊕ᵢ Y) f).relabelOut (Relabel.assoc X Y Z'))
       ((Converter.parR X (Converter.parR Y f)).relabelIn (Relabel.assoc X Y Z)) where
@@ -225,6 +231,7 @@ def natAssocRight (X Y : Interface C) {Z Z' : Interface C} (f : Converter Z Z') 
   answer R k := by
     rcases k with x | (y | z) <;> nat_tac
 
+/-- Naturality of the left unitor. -/
 def natLeftUnitor {X Y : Interface C} (f : Converter X Y) :
     Converter.Hom ((Converter.parR Interface.empty f).relabelOut (Relabel.leftUnitor Y))
       (f.relabelIn (Relabel.leftUnitor X)) where
@@ -232,6 +239,7 @@ def natLeftUnitor {X Y : Interface C} (f : Converter X Y) :
   init := by simp
   answer R k := by nat_tac
 
+/-- Naturality of the right unitor. -/
 def natRightUnitor {X Y : Interface C} (f : Converter X Y) :
     Converter.Hom ((f.parL Interface.empty).relabelOut (Relabel.rightUnitor Y))
       (f.relabelIn (Relabel.rightUnitor X)) where
@@ -239,6 +247,7 @@ def natRightUnitor {X Y : Interface C} (f : Converter X Y) :
   init := by simp
   answer R k := by nat_tac
 
+/-- Naturality of the braiding in its first component. -/
 def natBraidLeft {X X' : Interface C} (f : Converter X X') (Y : Interface C) :
     Converter.Hom ((f.parL Y).relabelOut (Relabel.braid X' Y))
       ((Converter.parR Y f).relabelIn (Relabel.braid X Y)) where
@@ -247,6 +256,7 @@ def natBraidLeft {X X' : Interface C} (f : Converter X X') (Y : Interface C) :
   answer R k := by
     rcases k with y | x <;> nat_tac
 
+/-- Naturality of the braiding in its second component. -/
 def natBraidRight (X : Interface C) {Y Y' : Interface C} (f : Converter Y Y') :
     Converter.Hom ((Converter.parR X f).relabelOut (Relabel.braid X Y'))
       ((f.parL X).relabelIn (Relabel.braid X Y)) where

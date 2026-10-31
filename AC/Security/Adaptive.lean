@@ -58,6 +58,7 @@ theorem Within.anti {c l : Set ι → Prop} (hc : DownClosed c) (hl : DownClosed
         Within.anti hc hl k (Set.union_subset_union_left _ hs) hp.2⟩
   | _, _, @Prog.case _ _ _ _ _ _ _ _ _ _ _ k, _, _, hs, hp => fun x => Within.anti hc hl (k x) hs (hp x)
 
+omit [SymmetricCategory C] [Model C] in
 theorem within_precomp {c l : Set ι → Prop} {A' A B : C} (m : A' ⟶ A) (p : Prog P A B) (s : Set ι) :
     (p.precomp m).Within ℓ c l s ↔ p.Within ℓ c l s := by
   cases p <;> rfl
@@ -145,6 +146,7 @@ theorem Transparent.comp {ℓP : P.Port → Option ι} {ℓQ : Q.Port → Option
   exact Prog.within_subst hα (fun _ _ h h' => h.trans h') (fun _ _ h h' => h.trans h') _ subset_rfl
     (hβ k)
 
+omit [SymmetricCategory C] [Model C] in
 theorem transparent_relay {ℓP : P.Port → Option ι} {ℓQ : Q.Port → Option ι} (m : Relabel P Q)
     (h : ∀ j, ℓQ j = ℓP (m.f j)) : (Converter.relay m).Transparent ℓP ℓQ := fun j => by
   simp [Prog.Within, lab, h]

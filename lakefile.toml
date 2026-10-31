@@ -1,6 +1,7 @@
 name = "ACCore"
 version = "0.1.0"
 defaultTargets = ["AC"]
+lintDriver = "batteries/runLinter"
 
 # The categorical core of AC: the model, systems as a setoid-enriched symmetric monoidal category,
 # coPara over it, and the security and availability notions. It depends on Mathlib only.

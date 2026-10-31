@@ -209,6 +209,7 @@ state is prepared first, as it is when `β` is attached to `α` attached to a re
 /-- A **simulation** of converter `α` by `β` (Def 2.5): a map of states that commutes with
 preparation and with every answer, whatever resource the answer runs against. -/
 structure Converter.Hom (α β : Converter P Q) where
+  /-- The map of states. -/
   h : α.State ⟶ β.State
   init : α.init ≫ h = β.init
   answer : ∀ (R : Resource P) (j : Q.Port), run R (α.answer j) ≫ ((Q.Out j ◁ h) ▷ R.State) =

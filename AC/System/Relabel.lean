@@ -191,6 +191,7 @@ def attachRelayIso (m : Relabel P Q) (R : Resource P) :
   init := α.init
   answer k := (α.answer k).rename m
 
+/-- A converter followed by a relay is the converter with its output relabelled. -/
 def compRelayHom (α : Converter P Q) (m : Relabel Q S) :
     Converter.Hom (α.comp (Converter.relay m)) (α.relabelOut m) where
   h := (λ_ α.State).hom
@@ -200,6 +201,7 @@ def compRelayHom (α : Converter P Q) (m : Relabel Q S) :
     simp only [Converter.relay, run, run_comp, run_precomp]
     monoidal
 
+/-- A relay followed by a converter is the converter with its input relabelled. -/
 def relayCompHom (m : Relabel P Q) (α : Converter Q S) :
     Converter.Hom ((Converter.relay m).comp α) (α.relabelIn m) where
   h := (ρ_ α.State).hom

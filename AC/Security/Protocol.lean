@@ -31,6 +31,7 @@ open CategoryTheory MonoidalCategory
 
 variable {C : Type u} [Category.{v} C] [MonoidalCategory C] [SymmetricCategory C] [Model C]
 
+omit [Model C] in
 /-- Parties over disjoint structures run side by side. -/
 theorem Parties.tensor_both (p q : Parties) {H H' : (Parties.both p q).Party → Interface C}
     (π : ∀ i, Converter (H i) (H' i)) :
