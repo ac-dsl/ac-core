@@ -20,8 +20,7 @@ for p in $order; do
   t0=$(date +%s)
   case $p in
     ac-core) "$p/build.sh" && python3 "$p/scripts/literate.py" --check && lint "$p" ;;
-    ac-lang|ac-classical) "$p/build.sh" test && lint "$p" ;;
-    ac-helpers) "$p/build.sh" && lint "$p" ;;
+    ac-lang|ac-helpers|ac-classical) "$p/build.sh" test && lint "$p" ;;
     *) "$p/build.sh" ;;
   esac || { echo "stack: $p FAILED"; exit 1; }
   echo "stack: $p ok, $(( $(date +%s) - t0 )) s"

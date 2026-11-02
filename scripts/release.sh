@@ -90,7 +90,7 @@ for p in ac-core ac-lang ac-helpers ac-classical; do
   if grep -q '"packagesDir": "\.\./' lake-manifest.json; then echo "FAIL: $p: the manifest has a shared packagesDir"; exit 1; fi
   [ "$p" = ac-core ] || test -d .lake/packages/ACCore/.git || { echo "FAIL: $p: ACCore was not fetched from git"; exit 1; }
   lake build 2>&1 | tail -2
-  case $p in ac-lang) ./build.sh test | tail -3 ;; ac-classical) lake test 2>&1 | tail -2 ;; esac
+  case $p in ac-lang) ./build.sh test | tail -3 ;; ac-helpers|ac-classical) lake test 2>&1 | tail -2 ;; esac
   git add -A
   git diff --cached --quiet || git commit -q -m "Release wiring $TAG: git requires, regenerated manifest, CI"
   git tag -a "$TAG" -m "$p $TAG"
