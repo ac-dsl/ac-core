@@ -42,6 +42,21 @@ These rules exist because decisions made in conversation were lost between sessi
    Questions only the user can answer are listed in the plan, not guessed.
 6. **Example-driven.** A feature for proofs is justified by an example that needs it; `../ac-otp` is
    the first. Crypto definitions are battle-tested ones, ported faithfully (§ Constraints).
+7. **Fold first** (user, 2026-11-16). Every new layer of structure that generated code or a general theorem
+   introduces (a combinator, a wrapper, a placement) ships, in the same commit, with its **evaluation lemma**:
+   - The lemma is proved once, generically, by induction or by its definition.
+   - It states what the layer amounts to in the vocabulary the proofs above it already use (positional maps,
+     `backMap`, `toFront`, code evaluated).
+   - Proofs rewrite with it and never unfold the layer. A per-case unfold in a proof is a performance bug.
+   - Measure one example before and after (`#count_heartbeats in`).
+
+   Why: the same loop has run five times. Each time the first version let proofs unfold the new layer per case,
+   the cost exploded, and a theorem proved once won it back:
+   - generated terms unfolded to morphisms (`maxHeartbeats 0`), fixed by the deep embedding and its normal form;
+   - worlds fused per claim, fixed by `fuse_q`'s lemmas;
+   - hybrid worlds unfolded with `repeat erw` (1.5M), fixed by `QCode.interp` and `run_toProg_interp`;
+   - handler bodies unfolded, fixed by one generated equation per handler;
+   - footprint placements unfolded per port (`qlayer_secure` 131k → 228k), fixed by `toProg_wholeCode`.
 
 ## The stack
 
