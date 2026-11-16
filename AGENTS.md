@@ -56,7 +56,7 @@ These rules exist because decisions made in conversation were lost between sessi
    - worlds fused per claim, fixed by `fuse_q`'s lemmas;
    - hybrid worlds unfolded with `repeat erw` (1.5M), fixed by `QCode.interp` and `run_toProg_interp`;
    - handler bodies unfolded, fixed by one generated equation per handler;
-   - footprint placements unfolded per port (`qlayer_secure` 131k → 228k), fixed by `toProg_wholeCode`.
+   - footprint placements unfolded per port (`qlayer_secure` 131k → 228k): open, see `../ac-helpers/AGENTS.md`.
 
 ## The stack
 
