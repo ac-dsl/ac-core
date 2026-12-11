@@ -54,7 +54,7 @@ lemmas (the leaves' answers, as equations) go in the brackets. -/
 syntax (name := acUnfold) "ac_unfold" (" [" Lean.Parser.Tactic.simpLemma,* "]")? : tactic
 
 /-- What `ac_unfold` rewrites with, named in full: a name quoted in a macro carries its scopes, and
-`simp` takes it at a cost (measured in `ACHelpers.Fuse`). -/
+`simp` takes it at a cost (measured in ac-helpers' `Fuse`, now `ACLang.Target.Fuse`). -/
 def acUnfoldSet : Array Lean.Name := #[``attach_step, ``comp_answer, ``relay_answer, ``toRes_step,
   ``toConv_answer, ``Resource.toConv_toRes, ``restrictL_step, ``restrictR_step, ``parL_answer_inl,
   ``parL_answer_inr, ``parR_answer_inl, ``parR_answer_inr, ``Converter.par, ``Converter.pair,

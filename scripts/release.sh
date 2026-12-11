@@ -1,5 +1,5 @@
 #!/bin/sh
-# Prepare a release of the four library packages (ac-core, ac-lang, ac-helpers, ac-classical).
+# Prepare a release of the three library packages (ac-core, ac-lang, ac-classical).
 #
 # `main` of each repository has the DEVELOPMENT wiring: sibling checkouts (`path` requires, a shared
 # `packagesDir`). A release has the PUBLISHED wiring: git requires on the tag. This script makes it, in
@@ -13,7 +13,7 @@
 #
 # Environment: VERSION (default 0.1.0), WORK (default <checkouts>/.release). In `dry` mode the external
 # packages (Mathlib, VCVio, ...) are linked from ac-core's `.lake/packages` instead of fetched, so only
-# our four packages are compiled; `publish` fetches everything, as a user will.
+# our three packages are compiled; `publish` fetches everything, as a user will.
 set -e
 MODE=${1:?usage: release.sh dry | publish BASE_URL}
 VERSION=${VERSION:-0.1.0}
@@ -71,7 +71,7 @@ $extra
 EOF
 }
 
-for p in ac-core ac-lang ac-helpers ac-classical; do
+for p in ac-core ac-lang ac-classical; do
   echo "=========== $p"
   [ "$MODE" = dry ] && git init -q --bare "$WORK/bare/$p.git"
   git clone -q "$ROOT/$p" "$WORK/ws/$p"
@@ -90,7 +90,7 @@ for p in ac-core ac-lang ac-helpers ac-classical; do
   if grep -q '"packagesDir": "\.\./' lake-manifest.json; then echo "FAIL: $p: the manifest has a shared packagesDir"; exit 1; fi
   [ "$p" = ac-core ] || test -d .lake/packages/ACCore/.git || { echo "FAIL: $p: ACCore was not fetched from git"; exit 1; }
   lake build 2>&1 | tail -2
-  case $p in ac-lang) ./build.sh test | tail -3 ;; ac-helpers|ac-classical) lake test 2>&1 | tail -2 ;; esac
+  case $p in ac-lang) ./build.sh test | tail -3 ;; ac-classical) lake test 2>&1 | tail -2 ;; esac
   git add -A
   git diff --cached --quiet || git commit -q -m "Release wiring $TAG: git requires, regenerated manifest, CI"
   git tag -a "$TAG" -m "$p $TAG"

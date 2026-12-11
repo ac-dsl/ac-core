@@ -56,18 +56,19 @@ These rules exist because decisions made in conversation were lost between sessi
    - worlds fused per claim, fixed by `fuse_q`'s lemmas;
    - hybrid worlds unfolded with `repeat erw` (1.5M), fixed by `QCode.interp` and `run_toProg_interp`;
    - handler bodies unfolded, fixed by one generated equation per handler;
-   - footprint placements unfolded per port (`qlayer_secure` 131k → 228k): open, see `../ac-helpers/AGENTS.md`.
+   - footprint placements unfolded per port (`qlayer_secure` 131k → 228k): open.
 
 ## The stack
 
 **What each package holds** (user, 2026-10-23); the test for where anything new goes:
 - **ac-core**: the bare minimum to obtain workable proofs.
 - **ac-lang**: the bare minimum to make the language usable.
-- **ac-helpers**: everything that makes using the language ergonomic.
+- (**ac-helpers**, everything that makes using the language ergonomic, was retired 2026-12-08: its core
+  tools moved to ac-core, `AC.System.*`, its fusion to ac-lang, `ACLang.Target.Fuse`.)
 - **ac-classical**, **ac-quantum**: what the language's primitives mean in one model.
 
-`ac-core` ← `ac-lang` ← `ac-helpers`; `ac-classical` depends on `ac-lang` (as `ac-quantum` will),
-the examples (`ac-otp`, `ac-schnorr`) on `ac-classical` and `ac-helpers`. ac-core fixes the security
+`ac-core` ← `ac-lang` ← `ac-classical` ← `ac-quantum`; the examples `ac-otp` and `ac-schnorr` depend on
+`ac-classical`, `ac-bb84` on `ac-quantum`. ac-core fixes the security
 model and nothing else: the model (§0), systems and `Sys C` (§1–3), coPara (§4), security,
 availability, distinguisher classes, local protocols and adaptive corruption (§5–8). It depends on
 Mathlib only and contains **no instance of its model**: every theorem is over an abstract `C`. Every
@@ -157,7 +158,7 @@ change to it needs the user's approval (rule 0).
 **Landed from ac-otp** (C2–C4, 2026-10-22/23; numbers in the commits): `pair`, `absorbR/L` and
 `Parties.Party/iface/tensor` are `@[reducible]`, and a composite's projections are `rfl` equations
 next to their definitions. The tools built on them (`ac_unfold`, `equiv_of_hom`, `Resource.HomOn`)
-went to ac-helpers by the package roles. No definition's meaning changed, and the stack is no slower.
+went to ac-helpers by the package roles, and back to ac-core (`AC.System.*`) when it was retired. No definition's meaning changed, and the stack is no slower.
 
 **Considered and declined** (do not redo without a new reason):
 - `parR` via the swap (§ Constraints).
@@ -193,7 +194,7 @@ A model package (ac-classical, ac-quantum, …) must provide:
 
 Any package proving things over the core should know:
 
-- **Proof tools for the core are in ac-helpers** (`ACHelpers.Core`, importing ac-core only):
+- **Proof tools for the core are in `AC.System`** (`Unfold`, `HomOn`, `Leaves`, `Pair`, `Reshape`, `Transfer`):
   `ac_unfold` computes a composite's step as morphisms of `C`; `Resource.HomOn` is a simulation up to
   an invariant. A `HomOn` computes each step twice; where a flat world is easy to write, two
   `Resource.Hom`s through it are cheaper (ac-otp: 11.8k heartbeats against 22.7k).
