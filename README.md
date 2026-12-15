@@ -43,24 +43,31 @@ All results use only the standard axioms (`propext`, `Classical.choice`, `Quot.s
 ## Building
 
 ```
-lake build                    # or ./build.sh, which shows only diagnostics
-python3 scripts/literate.py   # regenerate doc/core.md from doc/core.lit.md
+./build.sh                            # fetches Mathlib's cache on first run, shows only diagnostics
+python3 scripts/literate.py           # regenerate doc/core.md from doc/core.lit.md
 python3 scripts/literate.py --check   # fail if doc/core.md is stale
 ```
 
-A clean build of the package (Mathlib already built) takes about 20 s.
+If you run `lake build` directly or open the repository in an editor before building, run
+`lake exe cache get` first so Lake does not compile Mathlib from source. A clean build of the
+package (with Mathlib's cache) takes about 20 s.
 
 ## Where it sits
 
 ```
-ac-core  ←  ac-lang  ←  ac-classical  ←  ac-quantum
-                          ↑       ↑           ↑
-                       ac-otp  ac-schnorr   ac-bb84
+Core & language:   ac-core  ←  ac-lang
+Shared resources:  ac-lang  ←  ac-std
+Models:            ac-lang  ←  ac-classical  ←  ac-quantum
+QKD library:       {ac-std, ac-quantum}      ←  ac-qkd
+Protocols:         {ac-std, ac-classical}    ←  ac-otp (model C),  ac-schnorr
+                   {ac-qkd, ac-otp}          ←  ac-bb84
 ```
-`ac-core` fixes the security model; `ac-lang` is the language; a model package gives the language its
-meaning (`ac-classical`: probability, `PMF`; `ac-quantum`: quantum channels, physlib); `ac-otp`,
-`ac-schnorr` and `ac-bb84` are worked examples. Each is its own repository; clone them side by side
-(the `path`s in `lakefile.toml`, and the shared `../ac-core/.lake/packages`).
+`ac-core` fixes the security model; `ac-lang` is the language; `ac-std` holds shared model-generic
+resources; a model package gives the language its meaning (`ac-classical`: probability, `PMF`;
+`ac-quantum`: quantum channels, physlib); `ac-qkd` holds reusable QKD building blocks; `ac-otp`,
+`ac-schnorr` and `ac-bb84` are worked examples (`ac-bb84` also composes with `ac-otp` to build
+`ACStd.SEC_ABORT`). Each is its own repository; clone them side by side (the `path`s in
+`lakefile.toml`, and the shared `../ac-core/.lake/packages`).
 
 ## Licence
 
